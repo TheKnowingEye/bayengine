@@ -68,10 +68,13 @@ python run_eval.py --pair reasoning-vs-direct --judge-model gemma-4-26b-a4b-it -
 Outputs: `final_report.md` + trajectory PNG, raw judgments/trajectory JSON. Then:
 
 ```bash
-streamlit run dashboard.py           # interactive dashboard
+streamlit run dashboard.py           # interactive dashboard (see below)
 python -m bayengine.report           # regenerate the report from a raw JSON dump
-python -m pytest tests/              # 38 tests: posterior math, stopping rules, kappa/z, report
+python run_eval.py --dry-run --queries queries.json   # estimate calls & cost, no API usage
+python -m pytest tests/              # 49 tests: posterior math, stopping rules, kappa/z, report, dashboard
 ```
+
+The dashboard has two tabs: **Saved run** (explore an existing run — plain-language verdict, Plotly trajectory with a stopping-mode toggle, bias diagnostics) and **New evaluation** (enter two prompts, upload queries or use the sample set, and run the full pipeline from the browser with live progress). No API keys handy? `BAYENGINE_FAKE_LLM=1 streamlit run dashboard.py` runs the pipeline offline with deterministic fake clients — the same ones the test suite uses.
 
 Prompt pairs live in `configs.json`, queries in `queries.json`, human labels in `human_labels.json`.
 
@@ -89,5 +92,5 @@ Prompt pairs live in `configs.json`, queries in `queries.json`, human labels in 
 | Target model | Claude (Anthropic SDK) |
 | Judge model | Gemini / Gemma via Google's OpenAI-compatible endpoint (stdlib HTTP, retry + rate-limit pacing) |
 | Report | Markdown + matplotlib trajectory plot |
-| Dashboard | Streamlit (verified headlessly with Streamlit's AppTest framework) |
-| Tests | pytest — 38 tests covering posterior updates against known sequences, stopping-rule behavior, judge bias handling, κ/z math, and report generation |
+| Dashboard | Streamlit + Plotly (viewer + in-browser evaluation runner; verified headlessly with Streamlit's AppTest framework) |
+| Tests | pytest — 49 tests covering posterior updates against known sequences, stopping-rule behavior, judge bias handling, κ/z math, report generation, dry-run cost estimation, and the dashboard's full click-to-report flow |
