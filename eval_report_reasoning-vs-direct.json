@@ -1,0 +1,107 @@
+{
+  "target_model": "claude-haiku-4-5",
+  "judge_model": "gemini-2.5-flash",
+  "disagreement_rate": 0.25,
+  "final_prob_a_beats_b": 0.014255,
+  "final_expected_loss_leader": 0.0016068706108704378,
+  "leader": "B",
+  "stopped_early": true,
+  "stop_at_n": 3,
+  "judgments": [
+    {
+      "query": "How do I revert my last git commit without losing the changes?",
+      "vote_original": "B",
+      "vote_swapped": "B",
+      "winner": "B",
+      "consistent": true,
+      "len_a": 1515,
+      "len_b": 963
+    },
+    {
+      "query": "Explain the difference between a process and a thread.",
+      "vote_original": "B",
+      "vote_swapped": "B",
+      "winner": "B",
+      "consistent": true,
+      "len_a": 2556,
+      "len_b": 1745
+    },
+    {
+      "query": "What's a good strategy for negotiating a salary offer?",
+      "vote_original": "B",
+      "vote_swapped": "A",
+      "winner": null,
+      "consistent": false,
+      "len_a": 1741,
+      "len_b": 1830
+    },
+    {
+      "query": "Why does my sourdough bread come out dense instead of airy?",
+      "vote_original": "B",
+      "vote_swapped": "B",
+      "winner": "B",
+      "consistent": true,
+      "len_a": 1489,
+      "len_b": 1294
+    }
+  ],
+  "trajectory": [
+    {
+      "n": 1,
+      "wins_a": 0,
+      "wins_b": 1,
+      "mean_a": 0.3333333333333333,
+      "mean_b": 0.6666666666666666,
+      "ci95_a": [
+        0.01257911709342505,
+        0.841886116991581
+      ],
+      "ci95_b": [
+        0.15811388300841897,
+        0.9874208829065749
+      ],
+      "prob_a_beats_b": 0.166875,
+      "expected_loss_a": 0.3672593854030539,
+      "expected_loss_b": 0.033296430644568435,
+      "leader": "B"
+    },
+    {
+      "n": 2,
+      "wins_a": 0,
+      "wins_b": 2,
+      "mean_a": 0.25,
+      "mean_b": 0.75,
+      "ci95_a": [
+        0.008403758659612636,
+        0.7075982261787133
+      ],
+      "ci95_b": [
+        0.2924017738212866,
+        0.9915962413403874
+      ],
+      "prob_a_beats_b": 0.05029,
+      "expected_loss_a": 0.5077647017321455,
+      "expected_loss_b": 0.00717873958186085,
+      "leader": "B"
+    },
+    {
+      "n": 3,
+      "wins_a": 0,
+      "wins_b": 3,
+      "mean_a": 0.2,
+      "mean_b": 0.8,
+      "ci95_a": [
+        0.006309463209709866,
+        0.6023646356164746
+      ],
+      "ci95_b": [
+        0.3976353643835253,
+        0.9936905367902902
+      ],
+      "prob_a_beats_b": 0.014395,
+      "expected_loss_a": 0.6016228458719215,
+      "expected_loss_b": 0.001567766793632201,
+      "leader": "B"
+    }
+  ]
+}
