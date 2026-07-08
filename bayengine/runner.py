@@ -175,6 +175,7 @@ class SequentialEvaluation:
         min_trials: int = 3,
         early_stop: bool = True,
         verbose: bool = True,
+        on_judgment=None,
     ):
         self.harness = harness
         self.judge = judge
@@ -187,6 +188,12 @@ class SequentialEvaluation:
         # full validation subset is needed for human-agreement checking.
         self.early_stop = early_stop
         self.verbose = verbose
+        # Optional progress hook, called after every judgment as
+        # on_judgment(query_index, judgment, trajectory_point) — point is
+        # None for flagged (position-biased) judgments that don't update
+        # the posterior. Lets a UI show live progress without the runner
+        # knowing anything about the UI.
+        self.on_judgment = on_judgment
 
     def _check(self, mode: StopMode) -> StopDecision:
         return self.engine.check_stop(
@@ -219,9 +226,13 @@ class SequentialEvaluation:
                 if self.verbose:
                     print(f"[{i}] position-swap disagreement — excluded from posterior "
                           f"(votes: {judgment.vote_original}/{judgment.vote_swapped})")
+                if self.on_judgment:
+                    self.on_judgment(i, judgment, None)
                 continue
 
             point = self.engine.update(judgment.winner == "A")
+            if self.on_judgment:
+                self.on_judgment(i, judgment, point)
             loss_leader = point.expected_loss_a if point.leader == "A" else point.expected_loss_b
             if self.verbose:
                 print(f"[{i}] winner={judgment.winner}  n={point.n}  "
