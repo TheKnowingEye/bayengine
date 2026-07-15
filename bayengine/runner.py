@@ -19,6 +19,7 @@ from typing import Iterable
 import numpy as np
 from scipy import optimize
 
+from bayengine.anytime import AnytimeDecision, AnytimeEngine, AnytimeTrajectoryPoint
 from bayengine.bayes import BetaBinomialEngine, StopDecision, StopMode, TrajectoryPoint
 from bayengine.harness import PromptConfig, TestHarness
 from bayengine.judge import PairJudgment, PairwiseJudge
@@ -155,12 +156,42 @@ class EvalReport:
     length_bias: LengthBiasSummary
     judgments: list[PairJudgment] = field(default_factory=list)
     trajectory: list[TrajectoryPoint] = field(default_factory=list)
+    # Anytime-valid method run on the same judgment stream (PRD v2 §2);
+    # None when no AnytimeEngine was attached to the run.
+    anytime: AnytimeDecision | None = None
+    anytime_trajectory: list[AnytimeTrajectoryPoint] = field(default_factory=list)
 
     @property
     def disagreement_rate(self) -> float:
         if self.n_queries_judged == 0:
             return 0.0
         return self.n_disagreements / self.n_queries_judged
+
+    def winner_agreement(self) -> str:
+        """Explicit statement of whether the two methods agree on the winner."""
+        if self.anytime is None:
+            return "Anytime-valid method not run."
+        bayes_declared = self.stop_at_n is not None
+        anytime_declared = self.anytime.rejected_at is not None
+        bayes_name = self.config_a_name if self.leader == "A" else self.config_b_name
+        anytime_name = (self.config_a_name if self.anytime.leader == "A"
+                        else self.config_b_name)
+        if bayes_declared and anytime_declared:
+            if self.leader == self.anytime.leader:
+                return (f"Methods AGREE on the winner: both declare "
+                        f"{self.leader} ({bayes_name}).")
+            return (f"Methods DISAGREE: Bayesian declares {self.leader} "
+                    f"({bayes_name}), anytime-valid declares "
+                    f"{self.anytime.leader} ({anytime_name}).")
+        if bayes_declared:
+            return (f"Bayesian rule declares {self.leader} ({bayes_name}); "
+                    f"the anytime-valid rule has NOT rejected the null — no "
+                    f"winner under the stricter time-uniform guarantee yet.")
+        if anytime_declared:
+            return (f"Anytime-valid rule declares {self.anytime.leader} "
+                    f"({anytime_name}); the Bayesian rule's threshold was "
+                    f"never crossed.")
+        return "Neither method reached a decision on this run."
 
     def render(self) -> str:
         lines = [
@@ -205,6 +236,23 @@ class EvalReport:
             f"{'would stop' if self.alt_stop_decision.should_stop else 'would NOT stop'} "
             f"(metric={self.alt_stop_decision.metric:.4f} vs threshold={self.alt_stop_decision.threshold})"
         )
+        if self.anytime is not None:
+            at = self.anytime
+            lines.append("-" * 62)
+            lines.append("Method comparison (same judgment stream):")
+            lines.append(
+                f"  bayesian [{self.stop_decision.mode.value} < {self.stop_decision.threshold}]: "
+                f"{'stop at n=' + str(self.stop_at_n) if self.stop_at_n is not None else 'no stop'}"
+                f"  P(A>B)={self.final_prob_a_beats_b:.4f}  "
+                f"E[loss|{self.leader}]={self.final_expected_loss_leader:.4f}"
+            )
+            lines.append(
+                f"  anytime  [e-process, alpha={at.alpha}]: "
+                f"{'reject at n=' + str(at.rejected_at) if at.rejected_at is not None else 'no rejection'}"
+                f"  e-value={at.e_value:.2f} (threshold {at.threshold:.0f})  "
+                f"{100 * (1 - at.alpha):.0f}% CS for P(A wins)=[{at.cs_low:.3f},{at.cs_high:.3f}]"
+            )
+            lines.append(f"  {self.winner_agreement()}")
         lines.append("-" * 62)
         lb = self.length_bias
         lines.append("Length-bias summary (verbosity check):")
@@ -252,6 +300,7 @@ class SequentialEvaluation:
         early_stop: bool = True,
         verbose: bool = True,
         on_judgment=None,
+        anytime_engine: "AnytimeEngine | None" = None,
     ):
         self.harness = harness
         self.judge = judge
@@ -270,6 +319,12 @@ class SequentialEvaluation:
         # the posterior. Lets a UI show live progress without the runner
         # knowing anything about the UI.
         self.on_judgment = on_judgment
+        # Optional anytime-valid engine fed from the SAME judgment stream —
+        # the judge is called once per query and both methods consume the
+        # identical Bernoulli sequence (PRD v2 §2). The Bayesian engine's
+        # stopping rule still governs early stopping; the anytime engine
+        # is along for the ride so the report can compare the two.
+        self.anytime_engine = anytime_engine
 
     def _check(self, mode: StopMode) -> StopDecision:
         return self.engine.check_stop(
@@ -313,6 +368,8 @@ class SequentialEvaluation:
                 continue
 
             point = self.engine.update(judgment.winner == "A")
+            if self.anytime_engine is not None:
+                self.anytime_engine.update(judgment.winner == "A")
             if self.on_judgment:
                 self.on_judgment(i, judgment, point)
             loss_leader = point.expected_loss_a if point.leader == "A" else point.expected_loss_b
@@ -339,6 +396,12 @@ class SequentialEvaluation:
         alternate = self._check(alt_mode)
         leader = self.engine.leader
 
+        anytime_decision = None
+        anytime_trajectory: list[AnytimeTrajectoryPoint] = []
+        if self.anytime_engine is not None and self.anytime_engine.n > 0:
+            anytime_decision = self.anytime_engine.check_stop()
+            anytime_trajectory = list(self.anytime_engine.trajectory)
+
         return EvalReport(
             config_a_name=config_a.name,
             config_b_name=config_b.name,
@@ -357,4 +420,6 @@ class SequentialEvaluation:
             length_bias=LengthBiasSummary.from_judgments(judgments),
             judgments=judgments,
             trajectory=list(self.engine.trajectory),
+            anytime=anytime_decision,
+            anytime_trajectory=anytime_trajectory,
         )

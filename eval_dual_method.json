@@ -1,0 +1,375 @@
+{
+  "target_model": "claude-haiku-4-5",
+  "judge_model": "gemma-4-26b-a4b-it",
+  "disagreement_rate": 0.3333333333333333,
+  "final_prob_a_beats_b": 0.998405,
+  "final_expected_loss_leader": 0.00011586426892204656,
+  "leader": "A",
+  "stopped_early": false,
+  "stop_at_n": 3,
+  "judgments": [
+    {
+      "query": "How do I revert my last git commit without losing the changes?",
+      "vote_original": "A",
+      "vote_swapped": "A",
+      "winner": "A",
+      "consistent": true,
+      "len_a": 1538,
+      "len_b": 1000
+    },
+    {
+      "query": "Explain the difference between a process and a thread.",
+      "vote_original": "A",
+      "vote_swapped": "A",
+      "winner": "A",
+      "consistent": true,
+      "len_a": 2731,
+      "len_b": 1655
+    },
+    {
+      "query": "What's a good strategy for negotiating a salary offer?",
+      "vote_original": "A",
+      "vote_swapped": "B",
+      "winner": null,
+      "consistent": false,
+      "len_a": 1748,
+      "len_b": 1623
+    },
+    {
+      "query": "Why does my sourdough bread come out dense instead of airy?",
+      "vote_original": "A",
+      "vote_swapped": "B",
+      "winner": null,
+      "consistent": false,
+      "len_a": 1479,
+      "len_b": 1411
+    },
+    {
+      "query": "Summarize the causes of the 2008 financial crisis.",
+      "vote_original": "A",
+      "vote_swapped": "A",
+      "winner": "A",
+      "consistent": true,
+      "len_a": 1629,
+      "len_b": 1667
+    },
+    {
+      "query": "How should I structure a cover letter for a career change into data science?",
+      "vote_original": "A",
+      "vote_swapped": "B",
+      "winner": null,
+      "consistent": false,
+      "len_a": 2131,
+      "len_b": 2016
+    },
+    {
+      "query": "What are the tradeoffs between SQL and NoSQL databases for a new web app?",
+      "vote_original": "A",
+      "vote_swapped": "A",
+      "winner": "A",
+      "consistent": true,
+      "len_a": 3138,
+      "len_b": 1935
+    },
+    {
+      "query": "My laptop battery drains fast even when idle. What should I check?",
+      "vote_original": "A",
+      "vote_swapped": "A",
+      "winner": "A",
+      "consistent": true,
+      "len_a": 1555,
+      "len_b": 1414
+    },
+    {
+      "query": "Explain how vaccines create immunity in plain terms.",
+      "vote_original": "A",
+      "vote_swapped": "A",
+      "winner": "A",
+      "consistent": true,
+      "len_a": 1446,
+      "len_b": 1301
+    },
+    {
+      "query": "What's the difference between compound and simple interest, with an example?",
+      "vote_original": "A",
+      "vote_swapped": "B",
+      "winner": null,
+      "consistent": false,
+      "len_a": 1341,
+      "len_b": 1237
+    },
+    {
+      "query": "How can I make my Python script that processes a 2GB CSV file faster?",
+      "vote_original": "B",
+      "vote_swapped": "B",
+      "winner": "B",
+      "consistent": true,
+      "len_a": 2582,
+      "len_b": 2026
+    },
+    {
+      "query": "Give me a one-week itinerary for a first trip to Japan on a mid-range budget.",
+      "vote_original": "A",
+      "vote_swapped": "A",
+      "winner": "A",
+      "consistent": true,
+      "len_a": 2268,
+      "len_b": 1469
+    }
+  ],
+  "trajectory": [
+    {
+      "n": 1,
+      "wins_a": 1,
+      "wins_b": 0,
+      "mean_a": 0.6666666666666666,
+      "mean_b": 0.3333333333333333,
+      "ci95_a": [
+        0.15811388300841897,
+        0.9874208829065749
+      ],
+      "ci95_b": [
+        0.01257911709342505,
+        0.841886116991581
+      ],
+      "prob_a_beats_b": 0.83401,
+      "expected_loss_a": 0.03329692139527946,
+      "expected_loss_b": 0.3670593323315027,
+      "leader": "A"
+    },
+    {
+      "n": 2,
+      "wins_a": 2,
+      "wins_b": 0,
+      "mean_a": 0.75,
+      "mean_b": 0.25,
+      "ci95_a": [
+        0.2924017738212866,
+        0.9915962413403874
+      ],
+      "ci95_b": [
+        0.008403758659612636,
+        0.7075982261787133
+      ],
+      "prob_a_beats_b": 0.95003,
+      "expected_loss_a": 0.0072003163681270965,
+      "expected_loss_b": 0.5076132627802543,
+      "leader": "A"
+    },
+    {
+      "n": 3,
+      "wins_a": 3,
+      "wins_b": 0,
+      "mean_a": 0.8,
+      "mean_b": 0.2,
+      "ci95_a": [
+        0.3976353643835253,
+        0.9936905367902902
+      ],
+      "ci95_b": [
+        0.006309463209709866,
+        0.6023646356164746
+      ],
+      "prob_a_beats_b": 0.98599,
+      "expected_loss_a": 0.0015322563111437489,
+      "expected_loss_b": 0.6015184731310788,
+      "leader": "A"
+    },
+    {
+      "n": 4,
+      "wins_a": 4,
+      "wins_b": 0,
+      "mean_a": 0.8333333333333334,
+      "mean_b": 0.16666666666666666,
+      "ci95_a": [
+        0.4781762498950185,
+        0.9949492366205319
+      ],
+      "ci95_b": [
+        0.0050507633794680575,
+        0.5218237501049814
+      ],
+      "prob_a_beats_b": 0.996065,
+      "expected_loss_a": 0.0003355301459447841,
+      "expected_loss_b": 0.666910975625394,
+      "leader": "A"
+    },
+    {
+      "n": 5,
+      "wins_a": 5,
+      "wins_b": 0,
+      "mean_a": 0.8571428571428571,
+      "mean_b": 0.14285714285714285,
+      "ci95_a": [
+        0.5407418735600995,
+        0.9957892554855106
+      ],
+      "ci95_b": [
+        0.00421074451448947,
+        0.4592581264399005
+      ],
+      "prob_a_beats_b": 0.99877,
+      "expected_loss_a": 9.956813372930106e-05,
+      "expected_loss_b": 0.7141555099389635,
+      "leader": "A"
+    },
+    {
+      "n": 6,
+      "wins_a": 6,
+      "wins_b": 0,
+      "mean_a": 0.875,
+      "mean_b": 0.125,
+      "ci95_a": [
+        0.5903836027749966,
+        0.9963897031380994
+      ],
+      "ci95_b": [
+        0.0036102968619005833,
+        0.4096163972250034
+      ],
+      "prob_a_beats_b": 0.99972,
+      "expected_loss_a": 1.931240230183604e-05,
+      "expected_loss_b": 0.7508772043368118,
+      "leader": "A"
+    },
+    {
+      "n": 7,
+      "wins_a": 6,
+      "wins_b": 1,
+      "mean_a": 0.7777777777777778,
+      "mean_b": 0.2222222222222222,
+      "ci95_a": [
+        0.4734903291247935,
+        0.9681459737500557
+      ],
+      "ci95_b": [
+        0.03185402624994421,
+        0.5265096708752065
+      ],
+      "prob_a_beats_b": 0.995065,
+      "expected_loss_a": 0.000391320014234714,
+      "expected_loss_b": 0.5560847869668386,
+      "leader": "A"
+    },
+    {
+      "n": 8,
+      "wins_a": 7,
+      "wins_b": 1,
+      "mean_a": 0.8,
+      "mean_b": 0.2,
+      "ci95_a": [
+        0.517503485082663,
+        0.9718550265221018
+      ],
+      "ci95_b": [
+        0.0281449734778982,
+        0.48249651491733697
+      ],
+      "prob_a_beats_b": 0.998325,
+      "expected_loss_a": 0.00010768022008572895,
+      "expected_loss_b": 0.6000602504500528,
+      "leader": "A"
+    }
+  ],
+  "anytime": {
+    "should_stop": false,
+    "leader": "A",
+    "e_value": 3.555555555555555,
+    "threshold": 20.0,
+    "alpha": 0.05,
+    "rejected_at": null,
+    "cs_low": 0.43884584828321893,
+    "cs_high": 0.9991023187046166,
+    "n": 8,
+    "trajectory": [
+      {
+        "n": 1,
+        "wins_a": 1,
+        "wins_b": 0,
+        "log_e": 0.0,
+        "e_value": 1.0,
+        "cs_low": 0.02500000000000001,
+        "cs_high": 1.0,
+        "leader": "A",
+        "rejected": false
+      },
+      {
+        "n": 2,
+        "wins_a": 2,
+        "wins_b": 0,
+        "log_e": 0.2876820724517808,
+        "e_value": 1.3333333333333333,
+        "cs_low": 0.1290994448735806,
+        "cs_high": 1.0,
+        "leader": "A",
+        "rejected": false
+      },
+      {
+        "n": 3,
+        "wins_a": 3,
+        "wins_b": 0,
+        "log_e": 0.6931471805599452,
+        "e_value": 1.9999999999999998,
+        "cs_low": 0.23207944168063904,
+        "cs_high": 1.0,
+        "leader": "A",
+        "rejected": false
+      },
+      {
+        "n": 4,
+        "wins_a": 4,
+        "wins_b": 0,
+        "log_e": 1.1631508098056809,
+        "e_value": 3.2,
+        "cs_low": 0.316227766016838,
+        "cs_high": 1.0,
+        "leader": "A",
+        "rejected": false
+      },
+      {
+        "n": 5,
+        "wins_a": 5,
+        "wins_b": 0,
+        "log_e": 1.6739764335716716,
+        "e_value": 5.333333333333334,
+        "cs_low": 0.38385194963737757,
+        "cs_high": 1.0,
+        "leader": "A",
+        "rejected": false
+      },
+      {
+        "n": 6,
+        "wins_a": 6,
+        "wins_b": 0,
+        "log_e": 2.212972934304358,
+        "e_value": 9.142857142857139,
+        "cs_low": 0.43884584828321893,
+        "cs_high": 1.0,
+        "leader": "A",
+        "rejected": false
+      },
+      {
+        "n": 7,
+        "wins_a": 6,
+        "wins_b": 1,
+        "log_e": 0.8266785731844672,
+        "e_value": 2.2857142857142843,
+        "cs_low": 0.43884584828321893,
+        "cs_high": 0.9991023187046166,
+        "leader": "A",
+        "rejected": false
+      },
+      {
+        "n": 8,
+        "wins_a": 7,
+        "wins_b": 1,
+        "log_e": 1.268511325463507,
+        "e_value": 3.555555555555555,
+        "cs_low": 0.43884584828321893,
+        "cs_high": 0.9991023187046166,
+        "leader": "A",
+        "rejected": false
+      }
+    ]
+  }
+}

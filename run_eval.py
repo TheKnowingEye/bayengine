@@ -22,6 +22,7 @@ import sys
 
 from pathlib import Path
 
+from bayengine.anytime import AnytimeEngine
 from bayengine.bayes import BetaBinomialEngine, StopMode
 from bayengine.harness import ArmConfig, PromptConfig, TestHarness
 from bayengine.llm import model_family
@@ -135,6 +136,9 @@ def main() -> None:
     parser.add_argument("--loss-threshold", type=float, default=0.05,
                         help="expected-loss stopping threshold (win-rate terms)")
     parser.add_argument("--prob-threshold", type=float, default=0.95)
+    parser.add_argument("--alpha", type=float, default=0.05,
+                        help="significance level for the anytime-valid e-process "
+                             "run alongside the Bayesian engine")
     parser.add_argument("--max-tokens", type=int, default=768)
     parser.add_argument("--out", default="eval_report.json",
                         help="where to dump the raw trajectory/judgments as JSON")
@@ -223,6 +227,7 @@ def main() -> None:
         loss_threshold=args.loss_threshold,
         prob_threshold=args.prob_threshold,
         early_stop=not args.no_early_stop,
+        anytime_engine=AnytimeEngine(alpha=args.alpha),
     )
 
     print(f"target={target_model}  judge={judge_model}  pair={args.pair}  "
@@ -276,6 +281,10 @@ def main() -> None:
                     {**vars(p), "ci95_a": list(p.ci95_a), "ci95_b": list(p.ci95_b)}
                     for p in report.trajectory
                 ],
+                "anytime": None if report.anytime is None else {
+                    **vars(report.anytime),
+                    "trajectory": [vars(p) for p in report.anytime_trajectory],
+                },
             },
             fh, indent=2,
         )

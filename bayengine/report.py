@@ -146,6 +146,34 @@ def write_final_report(
         lines.append("")
         lines.append(f"> Length-control note: {lb.controlled_note}")
 
+    if report.anytime is not None:
+        at = report.anytime
+        lines += [
+            "",
+            "## Method comparison — Bayesian vs anytime-valid (same judgments)",
+            "",
+            "| | Bayesian (expected loss) | Anytime-valid (e-process) |",
+            "|---|---|---|",
+            f"| Stopping point | "
+            f"{'n = ' + str(report.stop_at_n) if report.stop_at_n is not None else 'not reached'} "
+            f"(threshold {report.stop_decision.threshold}) | "
+            f"{'n = ' + str(at.rejected_at) if at.rejected_at is not None else 'not reached'} "
+            f"(α = {at.alpha}) |",
+            f"| Final confidence | P(A beats B) = {report.final_prob_a_beats_b:.4f}, "
+            f"E[loss\\|{report.leader}] = {report.final_expected_loss_leader:.4f} | "
+            f"e-value = {at.e_value:.2f} vs threshold {at.threshold:.0f}, "
+            f"{100 * (1 - at.alpha):.0f}% CS for P(A wins) = "
+            f"[{at.cs_low:.3f}, {at.cs_high:.3f}] |",
+            f"| Winner | {report.leader} | "
+            f"{at.leader if at.rejected_at is not None else 'undecided'} |",
+            "",
+            f"> {report.winner_agreement()}",
+            "",
+            "> The Bayesian rule optimizes for fewer queries; the e-process's "
+            "guarantee is time-uniform — its type-I error stays controlled no "
+            "matter how often you peek or when you stop.",
+        ]
+
     lines += ["", "## Human-agreement validation (judge reliability)", ""]
     if agreement is None:
         lines.append("_No human labels supplied for this run — validation skipped._")
