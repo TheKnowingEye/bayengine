@@ -23,7 +23,8 @@ import sys
 from pathlib import Path
 
 from bayengine.bayes import BetaBinomialEngine, StopMode
-from bayengine.harness import PromptConfig, TestHarness
+from bayengine.harness import ArmConfig, PromptConfig, TestHarness
+from bayengine.llm import model_family
 from bayengine.judge import PairwiseJudge
 from bayengine.llm import AnthropicClient, OpenAICompatClient
 from bayengine.report import write_final_report
@@ -61,6 +62,26 @@ def load_dotenv(path: str = ".env") -> None:
         key, value = key.strip(), value.strip().strip("'\"")
         if value and key not in os.environ:
             os.environ[key] = value
+
+
+def client_for_model(model: str):
+    """Route a model id to a client based on its family and available keys."""
+    family = model_family(model)
+    if family == "claude":
+        if not os.environ.get("ANTHROPIC_API_KEY"):
+            sys.exit(f"{model} needs ANTHROPIC_API_KEY")
+        return AnthropicClient()
+    if family in ("gemini", "gemma"):
+        key = os.environ.get("GEMINI_API_KEY")
+        if not key:
+            sys.exit(f"{model} needs GEMINI_API_KEY")
+        return OpenAICompatClient(key, "gemini", min_interval=6.5)
+    if family == "gpt":
+        key = os.environ.get("OPENAI_API_KEY")
+        if not key:
+            sys.exit(f"{model} needs OPENAI_API_KEY")
+        return OpenAICompatClient(key, "openai")
+    sys.exit(f"no client route for model family {family!r} ({model})")
 
 
 def build_clients(args):
@@ -130,6 +151,16 @@ def main() -> None:
     parser.add_argument("--cost-per-call", type=float, default=0.001,
                         help="rough cost per judge call in USD for --dry-run "
                              "estimates (default $0.001, flash-tier ballpark)")
+    parser.add_argument("--model-a", default=None,
+                        help="model-vs-model mode (PRD v2 §1): arm A model id; "
+                             "requires --model-b, ignores --pair")
+    parser.add_argument("--model-b", default=None,
+                        help="model-vs-model mode: arm B model id")
+    parser.add_argument("--shared-prompt",
+                        default="You are a helpful assistant. Answer the user's "
+                                "question accurately, clearly, and completely.",
+                        help="system prompt applied to BOTH arms in model-vs-model "
+                             "mode, so output differences are attributable to the model")
     args = parser.parse_args()
 
     load_dotenv()
@@ -158,10 +189,33 @@ def main() -> None:
               "the run may stop sooner and cost less; this is the ceiling.")
         return
 
-    target_client, target_model, judge_client, judge_model = build_clients(args)
-
-    harness = TestHarness(target_client, target_model, max_tokens=args.max_tokens)
-    judge = PairwiseJudge(judge_client, judge_model, target_model)  # enforces family split
+    if args.model_a and args.model_b:
+        # Model-vs-model mode (PRD v2 §1): same prompt, two models. Each arm
+        # carries its own model + client; the judge must differ from BOTH
+        # arm families (enforced by PairwiseJudge).
+        client_a = client_for_model(args.model_a)
+        client_b = client_for_model(args.model_b)
+        prompt_a = ArmConfig(args.model_a, args.shared_prompt,
+                             model=args.model_a, client=client_a)
+        prompt_b = ArmConfig(args.model_b, args.shared_prompt,
+                             model=args.model_b, client=client_b)
+        judge_client = OpenAICompatClient.from_env()
+        judge_model = args.judge_model
+        if judge_model is None:
+            for env, default in _DEFAULT_JUDGE_BY_PROVIDER.items():
+                if os.environ.get(env):
+                    judge_model = default
+                    break
+        if judge_client is None or judge_model is None:
+            sys.exit("No judge credentials — set OPENAI_API_KEY, OPENROUTER_API_KEY, "
+                     "or GEMINI_API_KEY (judge family must differ from both arms).")
+        target_model = f"{args.model_a} vs {args.model_b}"
+        harness = TestHarness(client_a, target_model, max_tokens=args.max_tokens)
+        judge = PairwiseJudge(judge_client, judge_model, [args.model_a, args.model_b])
+    else:
+        target_client, target_model, judge_client, judge_model = build_clients(args)
+        harness = TestHarness(target_client, target_model, max_tokens=args.max_tokens)
+        judge = PairwiseJudge(judge_client, judge_model, target_model)  # enforces family split
     engine = BetaBinomialEngine()
     evaluation = SequentialEvaluation(
         harness, judge, engine,
@@ -178,10 +232,15 @@ def main() -> None:
     print(report.render())
 
     # Human-agreement validation (PRD §4): compare judge labels against the
-    # manually-labeled subset on queries both have verdicts for.
+    # manually-labeled subset on queries both have verdicts for. Labels are
+    # keyed to PROMPT pairs — in model-vs-model mode they describe a
+    # different comparison entirely, so validation is skipped there.
     agreement = None
     labels_file = Path(args.human_labels)
-    if labels_file.exists():
+    if args.model_a and args.model_b:
+        print("\nHuman-agreement validation skipped: existing labels are for "
+              "prompt pairs, not this model-vs-model comparison.")
+    elif labels_file.exists():
         all_labels = json.loads(labels_file.read_text(encoding="utf-8"))
         pair_labels: dict = all_labels.get(args.pair, {})
         judge_labels, human_labels = [], []

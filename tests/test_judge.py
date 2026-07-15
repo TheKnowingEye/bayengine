@@ -52,6 +52,23 @@ class TestFamilyEnforcement:
         )
         assert judge.judge_model == "gpt-5.2"
 
+    def test_multi_arm_refuses_when_judge_matches_either_arm(self):
+        # Model-vs-model (PRD v2 §1): judge family must differ from EVERY arm.
+        arms = ["claude-haiku-4-5", "gemini-2.5-flash-lite"]
+        # Judge shares family with the SECOND arm — must refuse.
+        with pytest.raises(SelfPreferenceError):
+            PairwiseJudge(SubstanceBasedClient("x"), "gemini-2.5-pro", arms)
+        # Judge shares family with the FIRST arm — must refuse too.
+        with pytest.raises(SelfPreferenceError):
+            PairwiseJudge(SubstanceBasedClient("x"), "claude-sonnet-5", arms)
+        # Third family (gemma is a distinct lineage from gemini) — allowed.
+        judge = PairwiseJudge(SubstanceBasedClient("x"), "gemma-4-26b-a4b-it", arms)
+        assert judge.judge_model == "gemma-4-26b-a4b-it"
+
+    def test_gemma_is_a_distinct_family_from_gemini(self):
+        assert model_family("gemma-4-26b-a4b-it") == "gemma"
+        assert model_family("gemini-2.5-flash") == "gemini"
+
     def test_openrouter_style_ids_normalized(self):
         assert model_family("openai/gpt-4o") == "gpt"
         assert model_family("anthropic/claude-sonnet-5") == "claude"

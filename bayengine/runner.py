@@ -16,9 +16,37 @@ import statistics
 from dataclasses import dataclass, field
 from typing import Iterable
 
+import numpy as np
+from scipy import optimize
+
 from bayengine.bayes import BetaBinomialEngine, StopDecision, StopMode, TrajectoryPoint
 from bayengine.harness import PromptConfig, TestHarness
 from bayengine.judge import PairJudgment, PairwiseJudge
+
+
+def logistic_length_coefficient(x: "np.ndarray", y: "np.ndarray", ridge: float = 0.01):
+    """Fit y ~ sigmoid(b0 + b1*x) by ridge-penalized maximum likelihood and
+    return b1 — the controlled length-bias coefficient.
+
+    x is the difference in *standardized* lengths (each response's length
+    z-scored against its own arm's verbosity baseline), y is 1 when A won.
+    A positive b1 means longer-than-usual-for-its-arm responses win more
+    often even after controlling for each arm's typical verbosity — genuine
+    verbosity bias, not a model-style artifact. The small ridge penalty
+    keeps the estimate finite under perfect separation (e.g. the longer
+    response won every single time).
+    """
+    x = np.asarray(x, dtype=float)
+    y = np.asarray(y, dtype=float)
+
+    def nll(params):
+        b0, b1 = params
+        z = b0 + b1 * x
+        # log(1+exp(z)) computed stably
+        return float(np.sum(np.logaddexp(0.0, z) - y * z) + ridge * (b0**2 + b1**2))
+
+    result = optimize.minimize(nll, x0=[0.0, 0.0], method="BFGS")
+    return float(result.x[1])
 
 
 @dataclass
@@ -39,6 +67,12 @@ class LengthBiasSummary:
     different_length_a_win_rate: float | None = None
     mean_len_a: float | None = None
     mean_len_b: float | None = None
+    # Controlled analysis (PRD v2 §1): logistic coefficient of the verdict
+    # on the difference in per-arm-standardized lengths. None when the data
+    # can't support a fit (too few trials, no outcome variation, or an arm
+    # with zero length variance); controlled_note says why.
+    controlled_coefficient: float | None = None
+    controlled_note: str | None = None
 
     @classmethod
     def from_judgments(cls, judgments: list[PairJudgment]) -> "LengthBiasSummary":
@@ -50,6 +84,7 @@ class LengthBiasSummary:
             mean_len_a=statistics.fmean(j.len_a for j in decisive),
             mean_len_b=statistics.fmean(j.len_b for j in decisive),
         )
+        summary._fit_controlled(decisive)
         unequal = [j for j in decisive if j.len_a != j.len_b]
         if unequal:
             longer_wins = sum(
@@ -67,6 +102,36 @@ class LengthBiasSummary:
         if different:
             summary.different_length_a_win_rate = sum(j.winner == "A" for j in different) / len(different)
         return summary
+
+    def _fit_controlled(self, decisive: list[PairJudgment]) -> None:
+        """Verbosity-controlled verdict-vs-length analysis.
+
+        Each response's length is z-scored against its own arm's baseline
+        (mean/std over the run), so systematic per-arm verbosity — the core
+        model-vs-model confound — is removed before asking whether length
+        still predicts the verdict.
+        """
+        if len(decisive) < 4:
+            self.controlled_note = "too few decisive judgments for a controlled fit"
+            return
+        wins = np.array([1.0 if j.winner == "A" else 0.0 for j in decisive])
+        if wins.min() == wins.max():
+            self.controlled_note = ("one arm won every decisive judgment — verdict has "
+                                    "no variation to regress on")
+            return
+        lens_a = np.array([j.len_a for j in decisive], dtype=float)
+        lens_b = np.array([j.len_b for j in decisive], dtype=float)
+        std_a, std_b = lens_a.std(), lens_b.std()
+        if std_a == 0 or std_b == 0:
+            self.controlled_note = "an arm produced constant-length responses"
+            return
+        z_diff = (lens_a - lens_a.mean()) / std_a - (lens_b - lens_b.mean()) / std_b
+        self.controlled_coefficient = logistic_length_coefficient(z_diff, wins)
+        self.controlled_note = (
+            "positive: longer-than-usual-for-its-arm responses win more often even "
+            "after controlling for each arm's typical verbosity; near zero: the raw "
+            "length-win correlation is explained by per-arm style, not verbosity bias"
+        )
 
 
 @dataclass
@@ -123,6 +188,12 @@ class EvalReport:
                 f"trial n={self.stop_at_n} "
                 f"(metric={self.stop_decision.metric:.4f} vs threshold={self.stop_decision.threshold})"
             )
+        elif self.stop_at_n is not None:
+            lines.append(
+                f"Stopping rule [{self.stop_decision.mode.value}] first fired at "
+                f"trial n={self.stop_at_n} — early stop disabled, ran all queries "
+                f"(final metric={self.stop_decision.metric:.4f} vs threshold={self.stop_decision.threshold})"
+            )
         else:
             lines.append(
                 f"Stopping rule [{self.stop_decision.mode.value}] did NOT trigger "
@@ -147,6 +218,11 @@ class EvalReport:
                 lines.append(f"  A win-rate when lengths similar:   {lb.similar_length_a_win_rate:.1%}")
             if lb.different_length_a_win_rate is not None:
                 lines.append(f"  A win-rate when lengths differ:    {lb.different_length_a_win_rate:.1%}")
+            if lb.controlled_coefficient is not None:
+                lines.append(f"  controlled length coefficient (per-arm standardized): "
+                             f"{lb.controlled_coefficient:+.3f}")
+            if lb.controlled_note:
+                lines.append(f"  ({lb.controlled_note})")
         lines.append("-" * 62)
         lines.append("Posterior trajectory (mean_a [95% CI] | P(A>B) | E[loss] of leader):")
         for p in self.trajectory:
@@ -210,14 +286,20 @@ class SequentialEvaluation:
         stop_at_n: int | None = None
 
         pairs = self.harness.iter_pairs(queries, config_a, config_b)
-        for i, pair in enumerate(pairs, start=1):
+        i = 0
+        while True:
+            i += 1
             try:
+                pair = next(pairs)
                 judgment = self.judge.judge_pair(pair.query, pair.response_a, pair.response_b)
+            except StopIteration:
+                break
             except Exception as exc:  # noqa: BLE001 — API/network failure mid-run
-                # Don't lose the evidence already collected (each judged pair
-                # cost real API calls) — finish with what we have.
+                # Harness or judge died mid-run. Don't lose the evidence
+                # already collected (each judged pair cost real API calls) —
+                # finish with what we have.
                 if self.verbose:
-                    print(f"[{i}] judge failed ({exc!r}) — aborting collection, "
+                    print(f"[{i}] pipeline failed ({exc!r}) — aborting collection, "
                           f"reporting on the {len(judgments)} judgments gathered so far")
                 break
             judgments.append(judgment)

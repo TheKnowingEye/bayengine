@@ -22,7 +22,11 @@ _FAMILY_PREFIXES: list[tuple[str, str]] = [
     ("o4", "gpt"),
     ("chatgpt", "gpt"),
     ("gemini", "gemini"),
-    ("gemma", "gemini"),
+    # Gemma is a distinct model family (separate open-weights lineage) but
+    # shares a vendor with Gemini — a Gemma judge over a Gemini arm is
+    # structurally allowed yet carries residual same-vendor style risk;
+    # reports should surface the vendor overlap.
+    ("gemma", "gemma"),
     ("llama", "llama"),
     ("meta-llama/", "llama"),
     ("mistral", "mistral"),

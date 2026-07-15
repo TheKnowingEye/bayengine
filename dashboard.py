@@ -183,7 +183,11 @@ def render_report_view(report, agreement, key_prefix: str) -> None:
         rows.append(("A win rate, similar lengths", f"{lb.similar_length_a_win_rate:.1%}"))
     if lb.different_length_a_win_rate is not None:
         rows.append(("A win rate, different lengths", f"{lb.different_length_a_win_rate:.1%}"))
+    if lb.controlled_coefficient is not None:
+        rows.append(("Controlled length coefficient", f"{lb.controlled_coefficient:+.3f}"))
     st.table(pd.DataFrame(rows, columns=["Check", "Value"]))
+    if lb.controlled_note:
+        st.caption(f"Length-control note: {lb.controlled_note}")
 
 
 def parse_queries(uploaded) -> list[str]:

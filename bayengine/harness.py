@@ -23,6 +23,16 @@ class PromptConfig:
 
 
 @dataclass(frozen=True)
+class ArmConfig(PromptConfig):
+    """A comparison arm that may override the harness's model and client —
+    the extension point for model-vs-model comparison (PRD v2 §1). With
+    model/client left None it behaves exactly like a PromptConfig."""
+
+    model: "str | None" = None
+    client: "LLMClient | None" = None
+
+
+@dataclass(frozen=True)
 class PairedResponse:
     """Both configurations' responses to the same query."""
 
@@ -41,20 +51,24 @@ class TestHarness:
         self.target_model = target_model
         self.max_tokens = max_tokens
 
+    def _arm_response(self, query: str, config: PromptConfig) -> str:
+        # ArmConfig may carry its own model/client (model-vs-model); plain
+        # PromptConfig arms fall back to the harness defaults (v1 behavior).
+        client = getattr(config, "client", None) or self.client
+        model = getattr(config, "model", None) or self.target_model
+        return client.complete(
+            model=model,
+            system=config.system_prompt,
+            user=query,
+            max_tokens=self.max_tokens,
+        )
+
     def run_query(self, query: str, config_a: PromptConfig, config_b: PromptConfig) -> PairedResponse:
-        response_a = self.client.complete(
-            model=self.target_model,
-            system=config_a.system_prompt,
-            user=query,
-            max_tokens=self.max_tokens,
+        return PairedResponse(
+            query=query,
+            response_a=self._arm_response(query, config_a),
+            response_b=self._arm_response(query, config_b),
         )
-        response_b = self.client.complete(
-            model=self.target_model,
-            system=config_b.system_prompt,
-            user=query,
-            max_tokens=self.max_tokens,
-        )
-        return PairedResponse(query=query, response_a=response_a, response_b=response_b)
 
     def iter_pairs(
         self, queries: Iterable[str], config_a: PromptConfig, config_b: PromptConfig

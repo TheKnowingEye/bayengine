@@ -1,0 +1,255 @@
+{
+  "target_model": "claude-haiku-4-5 vs gemini-3.1-flash-lite",
+  "judge_model": "gemma-4-26b-a4b-it",
+  "disagreement_rate": 0.4166666666666667,
+  "final_prob_a_beats_b": 0.00515,
+  "final_expected_loss_leader": 0.0003896863064409976,
+  "leader": "B",
+  "stopped_early": false,
+  "stop_at_n": 3,
+  "judgments": [
+    {
+      "query": "How do I revert my last git commit without losing the changes?",
+      "vote_original": "B",
+      "vote_swapped": "B",
+      "winner": "B",
+      "consistent": true,
+      "len_a": 1264,
+      "len_b": 1818
+    },
+    {
+      "query": "Explain the difference between a process and a thread.",
+      "vote_original": "A",
+      "vote_swapped": "A",
+      "winner": "A",
+      "consistent": true,
+      "len_a": 1364,
+      "len_b": 3398
+    },
+    {
+      "query": "What's a good strategy for negotiating a salary offer?",
+      "vote_original": "A",
+      "vote_swapped": "B",
+      "winner": null,
+      "consistent": false,
+      "len_a": 1476,
+      "len_b": 3348
+    },
+    {
+      "query": "Why does my sourdough bread come out dense instead of airy?",
+      "vote_original": null,
+      "vote_swapped": "B",
+      "winner": null,
+      "consistent": false,
+      "len_a": 1282,
+      "len_b": 3209
+    },
+    {
+      "query": "Summarize the causes of the 2008 financial crisis.",
+      "vote_original": "B",
+      "vote_swapped": "B",
+      "winner": "B",
+      "consistent": true,
+      "len_a": 1390,
+      "len_b": 3387
+    },
+    {
+      "query": "How should I structure a cover letter for a career change into data science?",
+      "vote_original": "B",
+      "vote_swapped": "B",
+      "winner": "B",
+      "consistent": true,
+      "len_a": 1599,
+      "len_b": 3444
+    },
+    {
+      "query": "What are the tradeoffs between SQL and NoSQL databases for a new web app?",
+      "vote_original": "B",
+      "vote_swapped": "A",
+      "winner": null,
+      "consistent": false,
+      "len_a": 1652,
+      "len_b": 3312
+    },
+    {
+      "query": "My laptop battery drains fast even when idle. What should I check?",
+      "vote_original": "B",
+      "vote_swapped": "B",
+      "winner": "B",
+      "consistent": true,
+      "len_a": 1368,
+      "len_b": 3198
+    },
+    {
+      "query": "Explain how vaccines create immunity in plain terms.",
+      "vote_original": "B",
+      "vote_swapped": "B",
+      "winner": "B",
+      "consistent": true,
+      "len_a": 1301,
+      "len_b": 2310
+    },
+    {
+      "query": "What's the difference between compound and simple interest, with an example?",
+      "vote_original": "A",
+      "vote_swapped": "B",
+      "winner": null,
+      "consistent": false,
+      "len_a": 1159,
+      "len_b": 2043
+    },
+    {
+      "query": "How can I make my Python script that processes a 2GB CSV file faster?",
+      "vote_original": "B",
+      "vote_swapped": "B",
+      "winner": "B",
+      "consistent": true,
+      "len_a": 2302,
+      "len_b": 2865
+    },
+    {
+      "query": "Give me a one-week itinerary for a first trip to Japan on a mid-range budget.",
+      "vote_original": null,
+      "vote_swapped": "B",
+      "winner": null,
+      "consistent": false,
+      "len_a": 1517,
+      "len_b": 2797
+    }
+  ],
+  "trajectory": [
+    {
+      "n": 1,
+      "wins_a": 0,
+      "wins_b": 1,
+      "mean_a": 0.3333333333333333,
+      "mean_b": 0.6666666666666666,
+      "ci95_a": [
+        0.01257911709342505,
+        0.841886116991581
+      ],
+      "ci95_b": [
+        0.15811388300841897,
+        0.9874208829065749
+      ],
+      "prob_a_beats_b": 0.166875,
+      "expected_loss_a": 0.3672593854030539,
+      "expected_loss_b": 0.033296430644568435,
+      "leader": "B"
+    },
+    {
+      "n": 2,
+      "wins_a": 1,
+      "wins_b": 1,
+      "mean_a": 0.5,
+      "mean_b": 0.5,
+      "ci95_a": [
+        0.09429932405024609,
+        0.9057006759497539
+      ],
+      "ci95_b": [
+        0.09429932405024609,
+        0.9057006759497539
+      ],
+      "prob_a_beats_b": 0.4997,
+      "expected_loss_a": 0.12874201317198777,
+      "expected_loss_b": 0.1287582201272621,
+      "leader": "A"
+    },
+    {
+      "n": 3,
+      "wins_a": 1,
+      "wins_b": 2,
+      "mean_a": 0.4,
+      "mean_b": 0.6,
+      "ci95_a": [
+        0.06758598648854294,
+        0.8058795503167565
+      ],
+      "ci95_b": [
+        0.19412044968324338,
+        0.932414013511457
+      ],
+      "prob_a_beats_b": 0.24339,
+      "expected_loss_a": 0.24307376115173113,
+      "expected_loss_b": 0.0430896903148773,
+      "leader": "B"
+    },
+    {
+      "n": 4,
+      "wins_a": 1,
+      "wins_b": 3,
+      "mean_a": 0.3333333333333333,
+      "mean_b": 0.6666666666666666,
+      "ci95_a": [
+        0.052744950526316906,
+        0.7164179361180893
+      ],
+      "ci95_b": [
+        0.2835820638819105,
+        0.9472550494736831
+      ],
+      "prob_a_beats_b": 0.103215,
+      "expected_loss_a": 0.34712368436277574,
+      "expected_loss_b": 0.013550305798702303,
+      "leader": "B"
+    },
+    {
+      "n": 5,
+      "wins_a": 1,
+      "wins_b": 4,
+      "mean_a": 0.2857142857142857,
+      "mean_b": 0.7142857142857143,
+      "ci95_a": [
+        0.043271868292741676,
+        0.6412345789976748
+      ],
+      "ci95_b": [
+        0.35876542100232517,
+        0.9567281317072583
+      ],
+      "prob_a_beats_b": 0.03926,
+      "expected_loss_a": 0.43319979881704085,
+      "expected_loss_b": 0.0041280275591138674,
+      "leader": "B"
+    },
+    {
+      "n": 6,
+      "wins_a": 1,
+      "wins_b": 5,
+      "mean_a": 0.25,
+      "mean_b": 0.75,
+      "ci95_a": [
+        0.03669256617608556,
+        0.5787231970431952
+      ],
+      "ci95_b": [
+        0.4212768029568048,
+        0.9633074338239145
+      ],
+      "prob_a_beats_b": 0.014185,
+      "expected_loss_a": 0.5016577417383883,
+      "expected_loss_b": 0.0012814421808928587,
+      "leader": "B"
+    },
+    {
+      "n": 7,
+      "wins_a": 1,
+      "wins_b": 6,
+      "mean_a": 0.2222222222222222,
+      "mean_b": 0.7777777777777778,
+      "ci95_a": [
+        0.03185402624994421,
+        0.5265096708752065
+      ],
+      "ci95_b": [
+        0.4734903291247935,
+        0.9681459737500557
+      ],
+      "prob_a_beats_b": 0.005075,
+      "expected_loss_a": 0.5559193632198124,
+      "expected_loss_b": 0.00038183277745580554,
+      "leader": "B"
+    }
+  ]
+}

@@ -139,6 +139,12 @@ def write_final_report(
         lines.append(f"| A win rate, similar lengths | {lb.similar_length_a_win_rate:.1%} |")
     if lb.different_length_a_win_rate is not None:
         lines.append(f"| A win rate, different lengths | {lb.different_length_a_win_rate:.1%} |")
+    if lb.controlled_coefficient is not None:
+        lines.append(f"| Controlled length coefficient (per-arm standardized) | "
+                     f"{lb.controlled_coefficient:+.3f} |")
+    if lb.controlled_note:
+        lines.append("")
+        lines.append(f"> Length-control note: {lb.controlled_note}")
 
     lines += ["", "## Human-agreement validation (judge reliability)", ""]
     if agreement is None:

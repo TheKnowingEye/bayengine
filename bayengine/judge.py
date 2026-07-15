@@ -53,17 +53,25 @@ class PairJudgment:
 
 
 class PairwiseJudge:
-    """Judges response pairs with a model from a different family."""
+    """Judges response pairs with a model from a different family.
 
-    def __init__(self, client: LLMClient, judge_model: str, target_model: str):
+    `target_model` may be a single model id (v1, two prompts on one model)
+    or an iterable of ids (model-vs-model): the judge family must differ
+    from EVERY arm's family, otherwise the judge could exhibit
+    self-preference toward the arm it shares a lineage with.
+    """
+
+    def __init__(self, client: LLMClient, judge_model: str, target_model):
         judge_family = model_family(judge_model)
-        target_family = model_family(target_model)
-        if judge_family == target_family:
-            raise SelfPreferenceError(
-                f"Judge model {judge_model!r} (family {judge_family!r}) must not share "
-                f"a family with the tested model {target_model!r} (family {target_family!r}); "
-                "self-preference bias would contaminate the comparison."
-            )
+        targets = [target_model] if isinstance(target_model, str) else list(target_model)
+        for target in targets:
+            target_family = model_family(target)
+            if judge_family == target_family:
+                raise SelfPreferenceError(
+                    f"Judge model {judge_model!r} (family {judge_family!r}) must not share "
+                    f"a family with compared model {target!r} (family {target_family!r}); "
+                    "self-preference bias would contaminate the comparison."
+                )
         self.client = client
         self.judge_model = judge_model
 
