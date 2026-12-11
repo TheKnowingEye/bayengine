@@ -197,3 +197,16 @@ class TestDualEngineRunner:
         rendered = report.render()
         assert "Method comparison" in rendered
         assert "anytime" in rendered
+
+
+def test_stricter_alpha_does_not_inherit_looser_rejection():
+    e = AnytimeEngine(alpha=.05)
+    for _ in range(8):
+        e.update(True)
+    assert e.check_stop().should_stop
+    strict = e.check_stop(alpha=.001)
+    assert not strict.should_stop and strict.rejected_at is None
+    assert strict.cs_low < .5 < strict.cs_high
+    for _ in range(6):
+        e.update(True)
+    assert e.check_stop(alpha=.001).should_stop

@@ -1,23 +1,4 @@
-"""Human-agreement validation (PRD §4).
-
-Compares the LLM judge's labels against independent human labels on a
-validation subset and asks: does the judge agree with a human about as much
-as a second human would?
-
-  * Cohen's Kappa between judge and human labels (chance-corrected).
-  * z-score against an assumed human-human baseline kappa (default 0.75,
-    a mid-point of the ~0.7-0.8 range typically cited for annotator
-    agreement when no second human labeler is available).
-
-Interpretation bands (PRD §4):
-  |z| < 1  -> "human-like"        — judge agrees with humans about as much
-                                    as another human would.
-  z  > 1   -> "super-consistent"  — a FLAG TO INVESTIGATE, not automatically
-                                    good: the judge may be taking shortcuts
-                                    (e.g. always preferring longer answers)
-                                    rather than agreeing for the right reasons.
-  z  < -1  -> "below expected agreement" — investigate; judge may be unreliable.
-"""
+"""Descriptive agreement on exact response pairs, without assumed human baselines."""
 
 from __future__ import annotations
 
@@ -25,10 +6,9 @@ import math
 from collections import Counter
 from dataclasses import dataclass
 
-BASELINE_KAPPA = 0.75
 
 
-def cohens_kappa(labels_1: list[str], labels_2: list[str]) -> float:
+def cohens_kappa(labels_1: list[str], labels_2: list[str]) -> float | None:
     """Cohen's Kappa between two raters' labels over the same items.
 
     kappa = (p_o - p_e) / (1 - p_e), where p_o is observed agreement and
@@ -36,7 +16,7 @@ def cohens_kappa(labels_1: list[str], labels_2: list[str]) -> float:
 
     Edge case: if p_e == 1 both raters use a single identical category for
     everything; agreement is trivially perfect but kappa is undefined
-    (0/0). We return 1.0 for perfect agreement and 0.0 otherwise.
+    (0/0). We return None: perfect raw agreement does not identify kappa.
     """
     if len(labels_1) != len(labels_2):
         raise ValueError("label lists must be the same length")
@@ -54,60 +34,73 @@ def cohens_kappa(labels_1: list[str], labels_2: list[str]) -> float:
     )
 
     if math.isclose(expected, 1.0):
-        return 1.0 if math.isclose(observed, 1.0) else 0.0
+        return None
     return (observed - expected) / (1.0 - expected)
 
 
 @dataclass(frozen=True)
 class AgreementResult:
-    n: int                    # validation items compared
-    kappa: float              # judge-human Cohen's Kappa
-    baseline_kappa: float     # assumed human-human baseline
-    standard_error: float
-    z_score: float
-    band: str                 # 'human-like' | 'super-consistent' | 'below expected agreement'
-    note: str                 # interpretation caveat for the report
+    n: int
+    kappa: float | None
+    accuracy: float
+    accuracy_ci95: tuple[float, float]
+    band: str = "descriptive only"
+    note: str = ("No human-level reliability claim: no independent second-human "
+                 "baseline was measured. Small samples are especially uncertain.")
+
+    @property
+    def kappa_text(self) -> str:
+        return "undefined (constant identical labels)" if self.kappa is None else f"{self.kappa:.3f}"
 
     def render(self) -> str:
-        return (
-            f"n={self.n}  kappa={self.kappa:.3f}  "
-            f"baseline={self.baseline_kappa:.2f}  SE={self.standard_error:.3f}  "
-            f"z={self.z_score:+.2f}  ->  {self.band}\n  {self.note}"
-        )
+        lo, hi = self.accuracy_ci95
+        return (f"n={self.n}  kappa={self.kappa_text}  agreement={self.accuracy:.1%} "
+                f"(95% Wilson interval {lo:.1%}–{hi:.1%})\n  {self.note}")
 
 
-def validate_agreement(
-    judge_labels: list[str],
-    human_labels: list[str],
-    baseline_kappa: float = BASELINE_KAPPA,
-) -> AgreementResult:
-    """Kappa + z-score normalized comparison against the human baseline.
+def validate_agreement(judge_labels: list[str], human_labels: list[str]) -> AgreementResult:
+    """Report kappa and a Wilson interval for raw agreement, not for kappa.
 
-    SE approximation (PRD §4): SE ~= sqrt((1 - baseline_kappa) / n).
-    NOTE: this is a simple working approximation, not a rigorous derivation
-    of the sampling variance of kappa — it treats the assumed baseline as
-    having uncertainty that shrinks with the validation-set size.
+    The interval assumes independent validation items. No inference about
+    equivalence to human-human agreement is made.
     """
     kappa = cohens_kappa(judge_labels, human_labels)
     n = len(judge_labels)
-    standard_error = math.sqrt((1.0 - baseline_kappa) / n)
-    z = (kappa - baseline_kappa) / standard_error
+    accuracy = sum(a == b for a, b in zip(judge_labels, human_labels)) / n
+    z = 1.959963984540054
+    denominator = 1 + z*z/n
+    center = (accuracy + z*z/(2*n)) / denominator
+    radius = z * math.sqrt(accuracy*(1-accuracy)/n + z*z/(4*n*n)) / denominator
+    return AgreementResult(n, kappa, accuracy, (max(0., center-radius), min(1., center+radius)))
 
-    if z > 1.0:
-        band = "super-consistent"
-        note = ("FLAG TO INVESTIGATE — agreement above the human-human baseline is not "
-                "automatically good: the judge may be taking shortcuts (e.g. always "
-                "preferring longer or first-position answers) rather than genuinely "
-                "agreeing with human judgment for the right reasons.")
-    elif z < -1.0:
-        band = "below expected agreement"
-        note = ("INVESTIGATE — the judge agrees with the human less than a second human "
-                "would be expected to; the judge may be unreliable for this task.")
-    else:
-        band = "human-like"
-        note = ("The judge falls within the range of agreement expected between two "
-                "human labelers.")
-    return AgreementResult(
-        n=n, kappa=kappa, baseline_kappa=baseline_kappa,
-        standard_error=standard_error, z_score=z, band=band, note=note,
-    )
+
+def agreement_for_judgments(judgments, label_document: dict) -> AgreementResult | None:
+    """Refuse legacy query-level labels and match only verifiable pair identities."""
+    from bayengine.judge import response_pair_id
+    if label_document.get("schema_version") != 2:
+        return None
+    labels = label_document.get("labels", {})
+    judge, human, seen = [], [], set()
+    for j in judgments:
+        if j.response_a is None or j.response_b is None:
+            continue
+        identity = response_pair_id(j.query, j.response_a, j.response_b)
+        if j.pair_id != identity or identity in seen:
+            continue
+        label = labels.get(identity)
+        if label is not None and label not in ("A", "B"):
+            raise ValueError("Human labels must be A, B, or null (unlabelled)")
+        if j.winner is not None and label is not None:
+            judge.append(j.winner)
+            human.append(label)
+            seen.add(identity)
+    return validate_agreement(judge, human) if judge else None
+
+
+def annotation_template(judgments) -> dict:
+    """Export exact pairs without revealing judge votes to the annotator."""
+    return {"schema_version": 2,
+            "labels": {j.pair_id: None for j in judgments if j.pair_id},
+            "items": [{"pair_id": j.pair_id, "query": j.query,
+                       "response_a": j.response_a, "response_b": j.response_b}
+                      for j in judgments if j.pair_id]}

@@ -2,9 +2,9 @@
 
 Every pairwise comparison is judged twice with A/B presentation order
 swapped (PRD §2 — mandatory, not optional). If the two votes disagree, the
-judgment is flagged as position-biased and excluded from the Bayesian
+judgment is flagged as order-inconsistent and excluded from the Bayesian
 update; the disagreement rate is reported so the user can see how much of
-the signal was position noise.
+the signal was order inconsistency.
 
 Self-preference bias is enforced structurally: constructing a judge whose
 model family matches the tested model's family raises SelfPreferenceError.
@@ -13,6 +13,8 @@ model family matches the tested model's family raises SelfPreferenceError.
 from __future__ import annotations
 
 import re
+import hashlib
+import json
 from dataclasses import dataclass
 
 from bayengine.llm import LLMClient, model_family
@@ -35,6 +37,12 @@ JUDGE_USER_TEMPLATE = """[User Query]
 Which response is better? Reply with exactly "1" or "2"."""
 
 
+def response_pair_id(query: str, response_a: str, response_b: str) -> str:
+    """Identity includes the exact text and arm order, never just the query."""
+    payload = json.dumps([query, response_a, response_b], ensure_ascii=False)
+    return hashlib.sha256(payload.encode("utf-8")).hexdigest()
+
+
 class SelfPreferenceError(ValueError):
     """Raised when the judge model shares a family with the tested model."""
 
@@ -50,6 +58,9 @@ class PairJudgment:
     consistent: bool           # True when both votes agree
     len_a: int                 # response A length in characters
     len_b: int                 # response B length in characters
+    response_a: str | None = None
+    response_b: str | None = None
+    pair_id: str | None = None
 
 
 class PairwiseJudge:
@@ -90,7 +101,7 @@ class PairwiseJudge:
         raw = re.sub(r"<thought>.*?</thought>", "", raw, flags=re.DOTALL)
         if "<thought>" in raw:
             return None  # reasoning truncated mid-thought — no reliable verdict
-        match = re.search(r"[12]", raw)
+        match = re.fullmatch(r"[12]", raw.strip())
         return int(match.group()) if match else None
 
     def judge_pair(self, query: str, response_a: str, response_b: str) -> PairJudgment:
@@ -109,6 +120,8 @@ class PairwiseJudge:
             vote_swapped=vote_swapped,
             winner=vote_original if consistent else None,
             consistent=consistent,
+            response_a=response_a, response_b=response_b,
+            pair_id=response_pair_id(query, response_a, response_b),
             len_a=len(response_a),
             len_b=len(response_b),
         )

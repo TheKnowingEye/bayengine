@@ -29,7 +29,7 @@ class TestCohensKappa:
 
     def test_degenerate_single_category(self):
         # Both raters always say A: perfect but chance-degenerate (p_e = 1).
-        assert cohens_kappa(["A"] * 5, ["A"] * 5) == 1.0
+        assert cohens_kappa(["A"] * 5, ["A"] * 5) is None
         # One rater constant, disagreements exist, p_e < 1: normal formula.
         k = cohens_kappa(["A"] * 4, ["A", "A", "A", "B"])
         assert k == pytest.approx(0.0)  # constant rater carries no information
@@ -41,46 +41,39 @@ class TestCohensKappa:
             cohens_kappa([], [])
 
 
-class TestZScore:
-    def test_formula_matches_prd(self):
-        # kappa will be 1.0 (perfect agreement), n=8, baseline 0.75:
-        # SE = sqrt((1-0.75)/8) = sqrt(0.03125), z = 0.25/SE.
-        result = validate_agreement(list("ABABABAB"), list("ABABABAB"))
-        expected_se = math.sqrt(0.25 / 8)
-        assert result.standard_error == pytest.approx(expected_se)
-        assert result.z_score == pytest.approx((1.0 - 0.75) / expected_se)
-
-    def test_human_like_band(self):
-        # 9/10 agreements, judge 6A/4B vs human 7A/3B:
-        # p_o = 0.9, p_e = 0.6*0.7 + 0.4*0.3 = 0.54, kappa = 0.36/0.46 ~= 0.783.
-        # SE = sqrt(0.25/10) ~= 0.158, z = (0.783-0.75)/0.158 ~= +0.21 -> |z| < 1.
-        judge = ["A", "A", "A", "A", "A", "A", "B", "B", "B", "B"]
-        human = ["A", "A", "A", "A", "A", "A", "B", "B", "B", "A"]
-        result = validate_agreement(judge, human)
-        assert result.kappa == pytest.approx(0.36 / 0.46)
-        assert abs(result.z_score) < 1
-        assert result.band == "human-like"
-
-    def test_super_consistent_band_is_flagged(self):
-        # Perfect agreement over n=8 -> z = +1.41 > 1.
-        result = validate_agreement(list("ABABABAB"), list("ABABABAB"))
-        assert result.z_score > 1
-        assert result.band == "super-consistent"
-        # PRD: must explicitly warn this is a flag to investigate, not a win.
-        assert "INVESTIGATE" in result.note.upper()
-        assert "shortcut" in result.note
-
-    def test_below_expected_band(self):
-        # Chance-level kappa = 0 over n=8 -> z = -0.75/0.177 ~= -4.2 < -1.
-        judge = ["A", "A", "B", "B"] * 2
-        human = ["A", "B", "A", "B"] * 2
-        result = validate_agreement(judge, human)
-        assert result.z_score < -1
-        assert result.band == "below expected agreement"
-        assert "unreliable" in result.note
-
-    def test_render_contains_key_numbers(self):
+class TestDescriptiveAgreement:
+    def test_wilson_known_value_and_no_human_equivalence_claim(self):
         result = validate_agreement(list("ABAB"), list("ABAB"))
-        text = result.render()
-        assert "kappa=1.000" in text
-        assert "baseline=0.75" in text
+        assert result.kappa == 1.0
+        assert result.accuracy == 1.0
+        assert result.accuracy_ci95 == pytest.approx((0.510109, 1.0), abs=1e-6)
+        assert result.band == "descriptive only"
+        assert "baseline" in result.note
+        assert "Wilson" in result.render()
+
+    def test_low_agreement_is_reported_without_fabricated_z_score(self):
+        result = validate_agreement(list("AABB"), list("BBAA"))
+        assert result.kappa == -1
+        assert result.accuracy == 0
+        assert not hasattr(result, "z_score")
+
+    def test_pair_identity_rejects_legacy_changed_and_swapped_responses(self):
+        from dataclasses import replace
+        from bayengine.fakes import FakeJudgeClient
+        from bayengine.judge import PairwiseJudge
+        from bayengine.validation import agreement_for_judgments, annotation_template
+        j = PairwiseJudge(FakeJudgeClient(), "gpt-5.2", "claude-haiku-4-5").judge_pair("q", "GOOD answer", "bad")
+        # Identity/provenance tests do not depend on the fake judge's preference.
+        j = replace(j, winner="A", consistent=True)
+        doc = annotation_template([j])
+        assert "winner" not in doc["items"][0]
+        assert agreement_for_judgments([j], doc) is None
+        doc["labels"][j.pair_id] = "A"
+        assert agreement_for_judgments([j], doc).accuracy == 1
+        assert agreement_for_judgments([replace(j, response_a="different")], doc) is None
+        assert agreement_for_judgments([replace(j, response_a=j.response_b, response_b=j.response_a)], doc) is None
+        assert agreement_for_judgments([j], {"q": "A"}) is None
+        assert agreement_for_judgments([j, j], doc).n == 1
+        doc["labels"][j.pair_id] = "C"
+        with pytest.raises(ValueError):
+            agreement_for_judgments([j], doc)

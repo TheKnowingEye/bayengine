@@ -63,57 +63,25 @@ def test_final_report_contains_every_required_field(tmp_path):
     # Every field the goal requires:
     assert "Query count at stop" in text
     assert "Final P(A beats B)" in text
-    assert "Expected loss at stop" in text
-    assert "Position-bias disagreement rate" in text
+    assert "Final expected loss" in text
+    assert "Position-swap disagreement rate" in text
     assert "Longer response win rate" in text          # length-bias breakdown
     assert "Cohen's Kappa" in text
-    assert "z-score" in text
+    assert "Wilson" in text
     assert agreement.band in text
     assert "trajectory.png" in text                    # plot embedded
 
 
-def test_warning_banner_precedes_result_when_judge_unreliable(tmp_path):
+def test_report_does_not_claim_human_equivalence(tmp_path):
     report = build_report()
-    judge_labels = [j.winner for j in report.judgments if j.winner]
-    # Human disagrees with the judge on everything -> kappa well below the
-    # 0.75 baseline -> z < -1 -> "below expected agreement".
-    human_labels = ["B" if w == "A" else "A" for w in judge_labels]
-    agreement = validate_agreement(judge_labels, human_labels)
-    assert agreement.band == "below expected agreement"  # test premise
-
-    md_path = tmp_path / "warned.md"
-    write_final_report(report, agreement, str(md_path), str(tmp_path / "t.png"))
-    text = md_path.read_text(encoding="utf-8")
-
-    warning_pos = text.find("WARNING — judge failed its reliability check")
-    result_pos = text.find("Final P(A beats B)")
-    assert warning_pos != -1, "warning banner missing"
-    assert result_pos != -1
-    assert warning_pos < result_pos, "warning must appear above the win-probability result"
-    # The banner itself must carry the numbers and the caution.
-    banner = text[warning_pos:result_pos]
-    assert f"{agreement.kappa:.3f}" in banner
-    assert f"{agreement.z_score:+.2f}" in banner
-    assert "caution" in banner
-
-
-def test_no_warning_banner_when_judge_human_like(tmp_path):
-    report = build_report()
-    judge_labels = [j.winner for j in report.judgments if j.winner]
-    # Human agrees with the judge -> degenerate perfect kappa = 1.0, but with
-    # n small enough that z stays within +/-1 -> "human-like".
-    # (kappa=1, baseline=0.75: z = 0.25 / sqrt(0.25/n) = 0.5*sqrt(n); n<=3 -> z<1.)
-    agreement = validate_agreement(judge_labels[:3], judge_labels[:3])
-    assert agreement.band == "human-like"  # test premise
-
-    md_path = tmp_path / "clean.md"
-    write_final_report(report, agreement, str(md_path), str(tmp_path / "t.png"))
-    text = md_path.read_text(encoding="utf-8")
-    assert "WARNING" not in text
-    assert "reliability check" not in text
-    # Normal reporting still present.
-    assert "Final P(A beats B)" in text
-    assert "Cohen's Kappa" in text
+    agreement = validate_agreement(list("ABAB"), list("ABAB"))
+    out = tmp_path / "r.md"
+    write_final_report(report, agreement, str(out), str(tmp_path / "t.png"))
+    text = out.read_text(encoding="utf-8")
+    assert "human-like" not in text
+    assert "z-score" not in text
+    assert "Wilson" in text
+    assert "descriptive only" in text
 
 
 def test_report_without_human_labels_notes_skip(tmp_path):
@@ -121,3 +89,31 @@ def test_report_without_human_labels_notes_skip(tmp_path):
     md_path = tmp_path / "r.md"
     write_final_report(report, None, str(md_path), str(tmp_path / "t.png"))
     assert "validation skipped" in md_path.read_text(encoding="utf-8")
+
+
+def test_replay_ignores_stale_metrics_and_restores_nondefault_mode(tmp_path):
+    import json
+    from bayengine.report import _report_from_json
+    from dataclasses import asdict
+    from bayengine.judge import PairJudgment
+    data = {"judgments": [asdict(PairJudgment(str(i),"A","A","A",True,4,3)) for i in range(3)],
+            "target_model":"claude", "judge_model":"gpt", "leader":"B",
+            "final_prob_a_beats_b":1, "final_expected_loss_leader":0,
+            "trajectory":[], "stop_at_n":1,
+            "stop_mode":"probability", "prob_threshold":.99}
+    path = tmp_path / "old.json"
+    path.write_text(json.dumps(data), encoding="utf-8")
+    r = _report_from_json(str(path))
+    assert r.final_prob_a_beats_b == .9375
+    assert r.stop_at_n is None
+    assert r.stop_decision.threshold == .99
+    assert r.alt_stop_decision.mode is StopMode.EXPECTED_LOSS
+    assert r.anytime is not None
+
+
+def test_empty_run_report_is_renderable(tmp_path):
+    from dataclasses import replace
+    r = replace(build_report(), trajectory=[], judgments=[], stop_at_n=None)
+    out = tmp_path / "empty.md"
+    write_final_report(r, None, str(out), str(tmp_path / "no.png"))
+    assert "No retained judgments" in out.read_text(encoding="utf-8")

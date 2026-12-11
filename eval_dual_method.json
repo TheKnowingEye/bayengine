@@ -2,8 +2,8 @@
   "target_model": "claude-haiku-4-5",
   "judge_model": "gemma-4-26b-a4b-it",
   "disagreement_rate": 0.3333333333333333,
-  "final_prob_a_beats_b": 0.998405,
-  "final_expected_loss_leader": 0.00011586426892204656,
+  "final_prob_a_beats_b": 0.98046875,
+  "final_expected_loss_leader": 0.0023437499999999986,
   "leader": "A",
   "stopped_early": false,
   "stop_at_n": 3,
@@ -132,9 +132,9 @@
         0.01257911709342505,
         0.841886116991581
       ],
-      "prob_a_beats_b": 0.83401,
-      "expected_loss_a": 0.03329692139527946,
-      "expected_loss_b": 0.3670593323315027,
+      "prob_a_beats_b": 0.75,
+      "expected_loss_a": 0.08333333333333334,
+      "expected_loss_b": 0.4166666666666665,
       "leader": "A"
     },
     {
@@ -151,9 +151,9 @@
         0.008403758659612636,
         0.7075982261787133
       ],
-      "prob_a_beats_b": 0.95003,
-      "expected_loss_a": 0.0072003163681270965,
-      "expected_loss_b": 0.5076132627802543,
+      "prob_a_beats_b": 0.875,
+      "expected_loss_a": 0.03125,
+      "expected_loss_b": 0.53125,
       "leader": "A"
     },
     {
@@ -170,9 +170,9 @@
         0.006309463209709866,
         0.6023646356164746
       ],
-      "prob_a_beats_b": 0.98599,
-      "expected_loss_a": 0.0015322563111437489,
-      "expected_loss_b": 0.6015184731310788,
+      "prob_a_beats_b": 0.9375,
+      "expected_loss_a": 0.012499999999999997,
+      "expected_loss_b": 0.6125,
       "leader": "A"
     },
     {
@@ -189,9 +189,9 @@
         0.0050507633794680575,
         0.5218237501049814
       ],
-      "prob_a_beats_b": 0.996065,
-      "expected_loss_a": 0.0003355301459447841,
-      "expected_loss_b": 0.666910975625394,
+      "prob_a_beats_b": 0.96875,
+      "expected_loss_a": 0.005208333333333332,
+      "expected_loss_b": 0.671875,
       "leader": "A"
     },
     {
@@ -208,9 +208,9 @@
         0.00421074451448947,
         0.4592581264399005
       ],
-      "prob_a_beats_b": 0.99877,
-      "expected_loss_a": 9.956813372930106e-05,
-      "expected_loss_b": 0.7141555099389635,
+      "prob_a_beats_b": 0.984375,
+      "expected_loss_a": 0.002232142857142858,
+      "expected_loss_b": 0.716517857142857,
       "leader": "A"
     },
     {
@@ -227,9 +227,9 @@
         0.0036102968619005833,
         0.4096163972250034
       ],
-      "prob_a_beats_b": 0.99972,
-      "expected_loss_a": 1.931240230183604e-05,
-      "expected_loss_b": 0.7508772043368118,
+      "prob_a_beats_b": 0.9921875,
+      "expected_loss_a": 0.0009765625,
+      "expected_loss_b": 0.7509765625,
       "leader": "A"
     },
     {
@@ -246,9 +246,9 @@
         0.03185402624994421,
         0.5265096708752065
       ],
-      "prob_a_beats_b": 0.995065,
-      "expected_loss_a": 0.000391320014234714,
-      "expected_loss_b": 0.5560847869668386,
+      "prob_a_beats_b": 0.96484375,
+      "expected_loss_a": 0.004774305555555556,
+      "expected_loss_b": 0.5603298611111112,
       "leader": "A"
     },
     {
@@ -265,9 +265,9 @@
         0.0281449734778982,
         0.48249651491733697
       ],
-      "prob_a_beats_b": 0.998325,
-      "expected_loss_a": 0.00010768022008572895,
-      "expected_loss_b": 0.6000602504500528,
+      "prob_a_beats_b": 0.98046875,
+      "expected_loss_a": 0.0023437499999999986,
+      "expected_loss_b": 0.6023437500000002,
       "leader": "A"
     }
   ],
@@ -371,5 +371,8 @@
         "rejected": false
       }
     ]
-  }
+  },
+  "analysis_version": "paired-beta-exact-v2",
+  "reanalysis_note": "Offline replay of archived votes; missing run settings use documented CLI defaults. Original collection is unchanged.",
+  "original_collection_stopped_early": false
 }

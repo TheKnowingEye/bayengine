@@ -1,13 +1,9 @@
 """Bayesian sequential testing engine — Beta-Binomial conjugate model.
 
 Each consistent pairwise judgment is a Bernoulli trial ("did A beat B?").
-Both arms carry a Beta posterior with a Beta(1, 1) prior; because trials
-are paired, A's wins are B's losses, so the posteriors are mirror images —
-we still maintain and sample both explicitly, matching the bayesAB-style
-Monte Carlo comparison the PRD calls for.
-
-Closed-form conjugacy means no MCMC: posteriors are exact Beta
-distributions via scipy.stats.beta.
+There is one probability p = P(A wins); P(B wins) = 1-p.
+We update a Beta posterior for p and compute decision metrics analytically.
+These model-based credible probabilities are not frequentist error guarantees.
 
 Stopping rules (PRD §3):
   * EXPECTED_LOSS (primary): stop when the expected loss — in win-rate
@@ -25,7 +21,7 @@ from dataclasses import dataclass
 from typing import Iterable, Sequence
 
 import numpy as np
-from scipy import stats
+from scipy import stats, special
 
 
 class StopMode(enum.Enum):
@@ -109,6 +105,8 @@ class BetaBinomialEngine:
         mc_samples: int = 200_000,
         seed: int | None = 42,
     ):
+        if not (np.isfinite(prior_alpha) and np.isfinite(prior_beta) and prior_alpha > 0 and prior_beta > 0):
+            raise ValueError("Beta prior parameters must be finite and positive")
         self.prior_alpha = prior_alpha
         self.prior_beta = prior_beta
         self.mc_samples = mc_samples
@@ -125,34 +123,37 @@ class BetaBinomialEngine:
     def _posterior_params(self) -> tuple[tuple[float, float], tuple[float, float]]:
         """(alpha, beta) for A's and B's win-rate posteriors."""
         post_a = (self.prior_alpha + self.wins_a, self.prior_beta + self.wins_b)
-        post_b = (self.prior_alpha + self.wins_b, self.prior_beta + self.wins_a)
+        post_b = (self.prior_beta + self.wins_b, self.prior_alpha + self.wins_a)
         return post_a, post_b
 
     def _sample_posteriors(self) -> tuple[np.ndarray, np.ndarray]:
         (a_alpha, a_beta), (b_alpha, b_beta) = self._posterior_params()
         draws_a = stats.beta.rvs(a_alpha, a_beta, size=self.mc_samples, random_state=self._rng)
-        draws_b = stats.beta.rvs(b_alpha, b_beta, size=self.mc_samples, random_state=self._rng)
+        draws_b = 1.0 - draws_a
         return draws_a, draws_b
 
     # --- metrics ---------------------------------------------------------
     def prob_a_beats_b(self) -> float:
-        """Monte Carlo P(p_A > p_B): sample both posteriors, compare draws."""
-        draws_a, draws_b = self._sample_posteriors()
-        return float(np.mean(draws_a > draws_b))
+        """P(p > 0.5) under the single paired-win posterior."""
+        (a, b), _ = self._posterior_params()
+        return float(special.betaincc(a, b, 0.5))
 
     def expected_loss(self, variant: str) -> float:
-        """Expected loss (in win-rate terms) of stopping now and picking
-        `variant`: E[max(p_other - p_variant, 0)]."""
-        draws_a, draws_b = self._sample_posteriors()
+        """Exact E[max(p_other - p_variant, 0)], with p_B = 1-p_A."""
+        (a, b), _ = self._posterior_params()
+        mean = a / (a + b)
         if variant == "A":
-            return float(np.mean(np.maximum(draws_b - draws_a, 0.0)))
-        if variant == "B":
-            return float(np.mean(np.maximum(draws_a - draws_b, 0.0)))
-        raise ValueError(f"variant must be 'A' or 'B', got {variant!r}")
+            loss = special.betainc(a, b, .5) - 2 * mean * special.betainc(a + 1, b, .5)
+        elif variant == "B":
+            loss = 2 * mean * special.betaincc(a + 1, b, .5) - special.betaincc(a, b, .5)
+        else:
+            raise ValueError(f"variant must be 'A' or 'B', got {variant!r}")
+        return max(0.0, float(loss))
 
     @property
     def leader(self) -> str:
-        return "A" if self.wins_a >= self.wins_b else "B"
+        (a, b), _ = self._posterior_params()
+        return "A" if a >= b else "B"
 
     # --- sequential updates ----------------------------------------------
     def update(self, a_won: bool) -> TrajectoryPoint:
@@ -163,7 +164,6 @@ class BetaBinomialEngine:
             self.wins_b += 1
 
         (a_alpha, a_beta), (b_alpha, b_beta) = self._posterior_params()
-        draws_a, draws_b = self._sample_posteriors()
         point = TrajectoryPoint(
             n=self.n,
             wins_a=self.wins_a,
@@ -172,9 +172,9 @@ class BetaBinomialEngine:
             mean_b=b_alpha / (b_alpha + b_beta),
             ci95_a=tuple(stats.beta.ppf([0.025, 0.975], a_alpha, a_beta)),
             ci95_b=tuple(stats.beta.ppf([0.025, 0.975], b_alpha, b_beta)),
-            prob_a_beats_b=float(np.mean(draws_a > draws_b)),
-            expected_loss_a=float(np.mean(np.maximum(draws_b - draws_a, 0.0))),
-            expected_loss_b=float(np.mean(np.maximum(draws_a - draws_b, 0.0))),
+            prob_a_beats_b=self.prob_a_beats_b(),
+            expected_loss_a=self.expected_loss("A"),
+            expected_loss_b=self.expected_loss("B"),
             leader=self.leader,
         )
         self.trajectory.append(point)

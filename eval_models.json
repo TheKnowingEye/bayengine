@@ -2,11 +2,11 @@
   "target_model": "claude-haiku-4-5 vs gemini-3.1-flash-lite",
   "judge_model": "gemma-4-26b-a4b-it",
   "disagreement_rate": 0.4166666666666667,
-  "final_prob_a_beats_b": 0.00515,
-  "final_expected_loss_leader": 0.0003896863064409976,
+  "final_prob_a_beats_b": 0.03515625,
+  "final_expected_loss_leader": 0.0047743055555555525,
   "leader": "B",
   "stopped_early": false,
-  "stop_at_n": 3,
+  "stop_at_n": 4,
   "judgments": [
     {
       "query": "How do I revert my last git commit without losing the changes?",
@@ -132,9 +132,9 @@
         0.15811388300841897,
         0.9874208829065749
       ],
-      "prob_a_beats_b": 0.166875,
-      "expected_loss_a": 0.3672593854030539,
-      "expected_loss_b": 0.033296430644568435,
+      "prob_a_beats_b": 0.25,
+      "expected_loss_a": 0.4166666666666667,
+      "expected_loss_b": 0.08333333333333331,
       "leader": "B"
     },
     {
@@ -151,9 +151,9 @@
         0.09429932405024609,
         0.9057006759497539
       ],
-      "prob_a_beats_b": 0.4997,
-      "expected_loss_a": 0.12874201317198777,
-      "expected_loss_b": 0.1287582201272621,
+      "prob_a_beats_b": 0.5,
+      "expected_loss_a": 0.1875,
+      "expected_loss_b": 0.1875,
       "leader": "A"
     },
     {
@@ -170,9 +170,9 @@
         0.19412044968324338,
         0.932414013511457
       ],
-      "prob_a_beats_b": 0.24339,
-      "expected_loss_a": 0.24307376115173113,
-      "expected_loss_b": 0.0430896903148773,
+      "prob_a_beats_b": 0.3125,
+      "expected_loss_a": 0.2875,
+      "expected_loss_b": 0.08750000000000002,
       "leader": "B"
     },
     {
@@ -189,9 +189,9 @@
         0.2835820638819105,
         0.9472550494736831
       ],
-      "prob_a_beats_b": 0.103215,
-      "expected_loss_a": 0.34712368436277574,
-      "expected_loss_b": 0.013550305798702303,
+      "prob_a_beats_b": 0.1875,
+      "expected_loss_a": 0.375,
+      "expected_loss_b": 0.04166666666666666,
       "leader": "B"
     },
     {
@@ -208,9 +208,9 @@
         0.35876542100232517,
         0.9567281317072583
       ],
-      "prob_a_beats_b": 0.03926,
-      "expected_loss_a": 0.43319979881704085,
-      "expected_loss_b": 0.0041280275591138674,
+      "prob_a_beats_b": 0.109375,
+      "expected_loss_a": 0.4486607142857143,
+      "expected_loss_b": 0.0200892857142857,
       "leader": "B"
     },
     {
@@ -227,9 +227,9 @@
         0.4212768029568048,
         0.9633074338239145
       ],
-      "prob_a_beats_b": 0.014185,
-      "expected_loss_a": 0.5016577417383883,
-      "expected_loss_b": 0.0012814421808928587,
+      "prob_a_beats_b": 0.0625,
+      "expected_loss_a": 0.509765625,
+      "expected_loss_b": 0.009765625,
       "leader": "B"
     },
     {
@@ -246,10 +246,103 @@
         0.4734903291247935,
         0.9681459737500557
       ],
-      "prob_a_beats_b": 0.005075,
-      "expected_loss_a": 0.5559193632198124,
-      "expected_loss_b": 0.00038183277745580554,
+      "prob_a_beats_b": 0.03515625,
+      "expected_loss_a": 0.5603298611111112,
+      "expected_loss_b": 0.0047743055555555525,
       "leader": "B"
     }
-  ]
+  ],
+  "analysis_version": "paired-beta-exact-v2",
+  "reanalysis_note": "Offline replay of archived votes; missing run settings use documented CLI defaults. Original collection is unchanged.",
+  "original_collection_stopped_early": false,
+  "anytime": {
+    "should_stop": false,
+    "leader": "B",
+    "e_value": 2.2857142857142843,
+    "threshold": 20.0,
+    "alpha": 0.05,
+    "rejected_at": null,
+    "cs_low": 0.008403959874912482,
+    "cs_high": 0.6681143044195843,
+    "n": 7,
+    "trajectory": [
+      {
+        "n": 1,
+        "wins_a": 0,
+        "wins_b": 1,
+        "log_e": 0.0,
+        "e_value": 1.0,
+        "cs_low": 0.0,
+        "cs_high": 0.9750000000000001,
+        "leader": "B",
+        "rejected": false
+      },
+      {
+        "n": 2,
+        "wins_a": 1,
+        "wins_b": 1,
+        "log_e": -0.4054651081081644,
+        "e_value": 0.6666666666666666,
+        "cs_low": 0.008403959874912482,
+        "cs_high": 0.9750000000000001,
+        "leader": "A",
+        "rejected": false
+      },
+      {
+        "n": 3,
+        "wins_a": 1,
+        "wins_b": 2,
+        "log_e": -0.4054651081081646,
+        "e_value": 0.6666666666666665,
+        "cs_low": 0.008403959874912482,
+        "cs_high": 0.9331791707558157,
+        "leader": "B",
+        "rejected": false
+      },
+      {
+        "n": 4,
+        "wins_a": 1,
+        "wins_b": 3,
+        "log_e": -0.2231435513142097,
+        "e_value": 0.8,
+        "cs_low": 0.008403959874912482,
+        "cs_high": 0.8571218514648726,
+        "leader": "B",
+        "rejected": false
+      },
+      {
+        "n": 5,
+        "wins_a": 1,
+        "wins_b": 4,
+        "log_e": 0.06453852113757108,
+        "e_value": 1.0666666666666667,
+        "cs_low": 0.008403959874912482,
+        "cs_high": 0.7853683105921574,
+        "leader": "B",
+        "rejected": false
+      },
+      {
+        "n": 6,
+        "wins_a": 1,
+        "wins_b": 5,
+        "log_e": 0.4212134650763031,
+        "e_value": 1.523809523809523,
+        "cs_low": 0.008403959874912482,
+        "cs_high": 0.7224213714171885,
+        "leader": "B",
+        "rejected": false
+      },
+      {
+        "n": 7,
+        "wins_a": 1,
+        "wins_b": 6,
+        "log_e": 0.8266785731844672,
+        "e_value": 2.2857142857142843,
+        "cs_low": 0.008403959874912482,
+        "cs_high": 0.6681143044195843,
+        "leader": "B",
+        "rejected": false
+      }
+    ]
+  }
 }

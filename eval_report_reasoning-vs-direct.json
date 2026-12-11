@@ -2,10 +2,10 @@
   "target_model": "claude-haiku-4-5",
   "judge_model": "gemini-2.5-flash",
   "disagreement_rate": 0.25,
-  "final_prob_a_beats_b": 0.014255,
-  "final_expected_loss_leader": 0.0016068706108704378,
+  "final_prob_a_beats_b": 0.0625,
+  "final_expected_loss_leader": 0.012500000000000011,
   "leader": "B",
-  "stopped_early": true,
+  "stopped_early": false,
   "stop_at_n": 3,
   "judgments": [
     {
@@ -60,9 +60,9 @@
         0.15811388300841897,
         0.9874208829065749
       ],
-      "prob_a_beats_b": 0.166875,
-      "expected_loss_a": 0.3672593854030539,
-      "expected_loss_b": 0.033296430644568435,
+      "prob_a_beats_b": 0.25,
+      "expected_loss_a": 0.4166666666666667,
+      "expected_loss_b": 0.08333333333333331,
       "leader": "B"
     },
     {
@@ -79,9 +79,9 @@
         0.2924017738212866,
         0.9915962413403874
       ],
-      "prob_a_beats_b": 0.05029,
-      "expected_loss_a": 0.5077647017321455,
-      "expected_loss_b": 0.00717873958186085,
+      "prob_a_beats_b": 0.125,
+      "expected_loss_a": 0.53125,
+      "expected_loss_b": 0.03125,
       "leader": "B"
     },
     {
@@ -98,10 +98,59 @@
         0.3976353643835253,
         0.9936905367902902
       ],
-      "prob_a_beats_b": 0.014395,
-      "expected_loss_a": 0.6016228458719215,
-      "expected_loss_b": 0.001567766793632201,
+      "prob_a_beats_b": 0.0625,
+      "expected_loss_a": 0.6125,
+      "expected_loss_b": 0.012500000000000011,
       "leader": "B"
     }
-  ]
+  ],
+  "analysis_version": "paired-beta-exact-v2",
+  "reanalysis_note": "Offline replay of archived votes; missing run settings use documented CLI defaults. Original collection is unchanged.",
+  "original_collection_stopped_early": true,
+  "anytime": {
+    "should_stop": false,
+    "leader": "B",
+    "e_value": 1.9999999999999998,
+    "threshold": 20.0,
+    "alpha": 0.05,
+    "rejected_at": null,
+    "cs_low": 0.0,
+    "cs_high": 0.7679205583193609,
+    "n": 3,
+    "trajectory": [
+      {
+        "n": 1,
+        "wins_a": 0,
+        "wins_b": 1,
+        "log_e": 0.0,
+        "e_value": 1.0,
+        "cs_low": 0.0,
+        "cs_high": 0.9750000000000001,
+        "leader": "B",
+        "rejected": false
+      },
+      {
+        "n": 2,
+        "wins_a": 0,
+        "wins_b": 2,
+        "log_e": 0.2876820724517808,
+        "e_value": 1.3333333333333333,
+        "cs_low": 0.0,
+        "cs_high": 0.8709005551264193,
+        "leader": "B",
+        "rejected": false
+      },
+      {
+        "n": 3,
+        "wins_a": 0,
+        "wins_b": 3,
+        "log_e": 0.6931471805599452,
+        "e_value": 1.9999999999999998,
+        "cs_low": 0.0,
+        "cs_high": 0.7679205583193609,
+        "leader": "B",
+        "rejected": false
+      }
+    ]
+  }
 }

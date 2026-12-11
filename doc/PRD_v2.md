@@ -1,3 +1,5 @@
+> Historical design notes. The README and executable regression tests supersede the independent-arm posterior comparison, heuristic kappa z-test, and bias-correction claims in this document.
+
 # Build: Statistical LLM Evaluation Engine — v2
 
 ## What this is

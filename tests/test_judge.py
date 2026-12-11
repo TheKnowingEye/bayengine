@@ -138,3 +138,11 @@ class TestPositionSwap:
         j = judge.judge_pair("q", "GOOD" * 10, "no")
         assert j.len_a == 40
         assert j.len_b == 2
+
+
+@pytest.mark.parametrize("raw", ["Response 1 is worse; choose 2", "12", "I choose 2", "<thought>1"])
+def test_ambiguous_judge_output_is_not_a_vote(raw):
+    class Client:
+        def complete(self, **kwargs):
+            return raw
+    assert PairwiseJudge(Client(), "gpt-5.2", "claude-haiku-4-5")._vote("q", "a", "b") is None

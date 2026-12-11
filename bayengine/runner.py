@@ -6,7 +6,7 @@ votes agree — feed the Bernoulli outcome into the Beta-Binomial engine.
 After every update the stopping rule is checked; the loop exits early once
 confidence is sufficient, which is the whole point of sequential testing.
 
-Disagreeing (position-biased) judgments are excluded from the posterior
+Disagreeing (order-inconsistent) judgments are excluded from the posterior
 update but counted, so the report can show the disagreement rate.
 """
 
@@ -32,8 +32,8 @@ def logistic_length_coefficient(x: "np.ndarray", y: "np.ndarray", ridge: float =
     x is the difference in *standardized* lengths (each response's length
     z-scored against its own arm's verbosity baseline), y is 1 when A won.
     A positive b1 means longer-than-usual-for-its-arm responses win more
-    often even after controlling for each arm's typical verbosity — genuine
-    verbosity bias, not a model-style artifact. The small ridge penalty
+    often even after controlling for each arm's typical verbosity — an association with relative length. This does not establish causal
+    verbosity bias or adjust the posterior. The small ridge penalty
     keeps the estimate finite under perfect separation (e.g. the longer
     response won every single time).
     """
@@ -130,8 +130,8 @@ class LengthBiasSummary:
         self.controlled_coefficient = logistic_length_coefficient(z_diff, wins)
         self.controlled_note = (
             "positive: longer-than-usual-for-its-arm responses win more often even "
-            "after controlling for each arm's typical verbosity; near zero: the raw "
-            "length-win correlation is explained by per-arm style, not verbosity bias"
+            "after controlling for each arm's typical verbosity; near zero: no detected linear association with relative length. "
+            "This diagnostic does not identify or remove causal verbosity bias"
         )
 
 
@@ -315,7 +315,7 @@ class SequentialEvaluation:
         self.verbose = verbose
         # Optional progress hook, called after every judgment as
         # on_judgment(query_index, judgment, trajectory_point) — point is
-        # None for flagged (position-biased) judgments that don't update
+        # None for flagged (order-inconsistent) judgments that don't update
         # the posterior. Lets a UI show live progress without the runner
         # knowing anything about the UI.
         self.on_judgment = on_judgment

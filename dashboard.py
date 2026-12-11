@@ -112,7 +112,7 @@ def render_report_view(report, agreement, key_prefix: str) -> None:
 
     if not report.trajectory:
         st.warning(
-            "No consistent judgments — every pair was flagged as position-biased, "
+            "No consistent judgments — every pair was flagged as order-inconsistent, "
             "so there is no posterior to report."
         )
         return
@@ -123,25 +123,11 @@ def render_report_view(report, agreement, key_prefix: str) -> None:
         report.final_prob_a_beats_b if report.leader == "A"
         else 1.0 - report.final_prob_a_beats_b
     )
-    judge_failed = agreement is not None and agreement.band == "below expected agreement"
-    verdict = (
-        f"**Prompt {report.leader} ({winner_name}) wins with "
-        f"{prob_leader:.1%} confidence**, based on {report.trajectory[-1].n} "
-        f"consistent judgments across {report.n_queries_judged} queries"
-    )
-    verdict += (" — but the judge's reliability check failed, so treat this cautiously."
-                if judge_failed else ".")
-    st.info(verdict)
-
-    # Judge-reliability banner (PRD §4) above everything else on failure.
-    if judge_failed:
-        st.error(
-            f"⚠️ **Judge failed its reliability check.** The judge agrees with human "
-            f"labels less than a second human would be expected to "
-            f"(Cohen's Kappa = {agreement.kappa:.3f}, z = {agreement.z_score:+.2f} "
-            f"vs the {agreement.baseline_kappa:.2f} baseline, n = {agreement.n}). "
-            f"Treat the win probability below with caution."
-        )
+    st.info(f"**Prompt {report.leader} ({winner_name}) leads with "
+            f"{prob_leader:.1%} posterior probability**, based on {report.trajectory[-1].n} "
+            f"retained judgments. This does not establish human preference.")
+    if agreement is not None:
+        st.caption(agreement.render())
 
     col1, col2, col3 = st.columns(3)
     col1.metric("Final P(A beats B)", f"{report.final_prob_a_beats_b:.4f}")

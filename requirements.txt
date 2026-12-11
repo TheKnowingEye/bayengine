@@ -1,0 +1,8 @@
+numpy
+scipy
+pandas
+matplotlib
+plotly
+streamlit>=1.49
+anthropic
+pytest

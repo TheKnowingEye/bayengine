@@ -180,19 +180,27 @@ class AnytimeEngine:
     def check_stop(self, alpha: float | None = None) -> AnytimeDecision:
         """Stopping decision at the engine's (or an override) level.
 
-        Note: overriding alpha only re-thresholds the e-value; the sticky
-        rejected_at is tracked at the engine's own alpha.
+        Note: overriding alpha replays crossings and confidence bounds at that
+        level, without inheriting a rejection from a looser threshold.
         """
         alpha = alpha if alpha is not None else self.alpha
+        if not 0 < alpha < 1:
+            raise ValueError("alpha must be between zero and one")
+        crossed_at = next((p.n for p in self.trajectory if p.log_e >= math.log(1.0 / alpha)), None)
+        low, high = self._cs_low, self._cs_high
+        if alpha != self.alpha:
+            intervals = [_confidence_interval(p.wins_a, p.wins_b, alpha) for p in self.trajectory]
+            low = max((v[0] for v in intervals), default=0.)
+            high = min((v[1] for v in intervals), default=1.)
         return AnytimeDecision(
-            should_stop=self.log_e() >= math.log(1.0 / alpha) or self.rejected_at is not None,
+            should_stop=crossed_at is not None,
             leader=self.leader,
             e_value=self.e_value(),
             threshold=1.0 / alpha,
             alpha=alpha,
-            rejected_at=self.rejected_at,
-            cs_low=self._cs_low,
-            cs_high=self._cs_high,
+            rejected_at=crossed_at,
+            cs_low=low,
+            cs_high=high,
             n=self.n,
         )
 

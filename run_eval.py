@@ -30,7 +30,7 @@ from bayengine.judge import PairwiseJudge
 from bayengine.llm import AnthropicClient, OpenAICompatClient
 from bayengine.report import write_final_report
 from bayengine.runner import SequentialEvaluation
-from bayengine.validation import validate_agreement
+from bayengine.validation import agreement_for_judgments, annotation_template
 
 def load_prompt_pair(path: str, pair_name: str) -> tuple[PromptConfig, PromptConfig]:
     with open(path, encoding="utf-8") as fh:
@@ -236,30 +236,17 @@ def main() -> None:
     print()
     print(report.render())
 
-    # Human-agreement validation (PRD §4): compare judge labels against the
-    # manually-labeled subset on queries both have verdicts for. Labels are
-    # keyed to PROMPT pairs — in model-vs-model mode they describe a
-    # different comparison entirely, so validation is skipped there.
     agreement = None
     labels_file = Path(args.human_labels)
-    if args.model_a and args.model_b:
-        print("\nHuman-agreement validation skipped: existing labels are for "
-              "prompt pairs, not this model-vs-model comparison.")
-    elif labels_file.exists():
-        all_labels = json.loads(labels_file.read_text(encoding="utf-8"))
-        pair_labels: dict = all_labels.get(args.pair, {})
-        judge_labels, human_labels = [], []
-        for j in report.judgments:
-            if j.winner is not None and j.query in pair_labels:
-                judge_labels.append(j.winner)
-                human_labels.append(pair_labels[j.query])
-        if judge_labels:
-            agreement = validate_agreement(judge_labels, human_labels)
-            print("\nHuman-agreement validation (PRD §4):")
-            print(f"  {agreement.render()}")
-        else:
-            print(f"\nNo overlap between judged queries and human labels for pair "
-                  f"{args.pair!r} — validation skipped.")
+    if labels_file.exists():
+        agreement = agreement_for_judgments(report.judgments,
+            json.loads(labels_file.read_text(encoding="utf-8")))
+    if agreement is not None:
+        print(agreement.render())
+    else:
+        print("Human validation skipped: no labels bound to these exact response pairs.")
+    template_path = Path(args.out).with_suffix(".annotations.json")
+    template_path.write_text(json.dumps(annotation_template(report.judgments), indent=2), encoding="utf-8")
 
     plot_path = str(Path(args.final_report).with_suffix("")) + "_trajectory.png"
     write_final_report(report, agreement, args.final_report, plot_path)
@@ -268,6 +255,13 @@ def main() -> None:
     with open(args.out, "w", encoding="utf-8") as fh:
         json.dump(
             {
+                "schema_version": 2,
+                "min_trials": evaluation.min_trials,
+                "config_a_name": report.config_a_name,
+                "config_b_name": report.config_b_name,
+                "stop_mode": args.mode,
+                "loss_threshold": args.loss_threshold,
+                "prob_threshold": args.prob_threshold,
                 "target_model": report.target_model,
                 "judge_model": report.judge_model,
                 "disagreement_rate": report.disagreement_rate,

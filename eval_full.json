@@ -2,11 +2,11 @@
   "target_model": "claude-haiku-4-5",
   "judge_model": "gemma-4-26b-a4b-it",
   "disagreement_rate": 0.08333333333333333,
-  "final_prob_a_beats_b": 0.980045,
-  "final_expected_loss_leader": 0.0013808773734081822,
+  "final_prob_a_beats_b": 0.927001953125,
+  "final_expected_loss_leader": 0.009108323317307696,
   "leader": "A",
-  "stopped_early": true,
-  "stop_at_n": 3,
+  "stopped_early": false,
+  "stop_at_n": 8,
   "judgments": [
     {
       "query": "How do I revert my last git commit without losing the changes?",
@@ -132,9 +132,9 @@
         0.01257911709342505,
         0.841886116991581
       ],
-      "prob_a_beats_b": 0.83401,
-      "expected_loss_a": 0.03329692139527946,
-      "expected_loss_b": 0.3670593323315027,
+      "prob_a_beats_b": 0.75,
+      "expected_loss_a": 0.08333333333333334,
+      "expected_loss_b": 0.4166666666666665,
       "leader": "A"
     },
     {
@@ -151,9 +151,9 @@
         0.008403758659612636,
         0.7075982261787133
       ],
-      "prob_a_beats_b": 0.95003,
-      "expected_loss_a": 0.0072003163681270965,
-      "expected_loss_b": 0.5076132627802543,
+      "prob_a_beats_b": 0.875,
+      "expected_loss_a": 0.03125,
+      "expected_loss_b": 0.53125,
       "leader": "A"
     },
     {
@@ -170,9 +170,9 @@
         0.06758598648854294,
         0.8058795503167565
       ],
-      "prob_a_beats_b": 0.7565,
-      "expected_loss_a": 0.04257580164699923,
-      "expected_loss_b": 0.24272283744148335,
+      "prob_a_beats_b": 0.6875,
+      "expected_loss_a": 0.08750000000000002,
+      "expected_loss_b": 0.2875,
       "leader": "A"
     },
     {
@@ -189,9 +189,9 @@
         0.14663279963467313,
         0.8533672003653268
       ],
-      "prob_a_beats_b": 0.500365,
-      "expected_loss_a": 0.10807085775903863,
-      "expected_loss_b": 0.10821245469522717,
+      "prob_a_beats_b": 0.5,
+      "expected_loss_a": 0.15625,
+      "expected_loss_b": 0.15625,
       "leader": "A"
     },
     {
@@ -208,9 +208,9 @@
         0.22277809550351213,
         0.8818827512429748
       ],
-      "prob_a_beats_b": 0.2827,
-      "expected_loss_a": 0.18777006515030437,
-      "expected_loss_b": 0.0446530479662989,
+      "prob_a_beats_b": 0.34375,
+      "expected_loss_a": 0.22767857142857145,
+      "expected_loss_b": 0.08482142857142855,
       "leader": "B"
     },
     {
@@ -227,9 +227,9 @@
         0.184051567640083,
         0.815948432359917
       ],
-      "prob_a_beats_b": 0.49816,
-      "expected_loss_a": 0.09563773808256822,
-      "expected_loss_b": 0.09467016629753047,
+      "prob_a_beats_b": 0.5,
+      "expected_loss_a": 0.13671875,
+      "expected_loss_b": 0.13671875,
       "leader": "A"
     },
     {
@@ -246,9 +246,9 @@
         0.15701277048705797,
         0.7551367836334484
       ],
-      "prob_a_beats_b": 0.691485,
-      "expected_loss_a": 0.045208981986456905,
-      "expected_loss_b": 0.15688704729709058,
+      "prob_a_beats_b": 0.63671875,
+      "expected_loss_a": 0.08116319444444442,
+      "expected_loss_b": 0.19227430555555558,
       "leader": "A"
     },
     {
@@ -265,9 +265,9 @@
         0.13699566226516646,
         0.7007049437914596
       ],
-      "prob_a_beats_b": 0.827205,
-      "expected_loss_a": 0.020261559934418666,
-      "expected_loss_b": 0.22018831023617488,
+      "prob_a_beats_b": 0.74609375,
+      "expected_loss_a": 0.04765625000000001,
+      "expected_loss_b": 0.2476562499999999,
       "leader": "A"
     },
     {
@@ -284,9 +284,9 @@
         0.12155225811982717,
         0.6524528500599973
       ],
-      "prob_a_beats_b": 0.910795,
-      "expected_loss_a": 0.008675516961799247,
-      "expected_loss_b": 0.28134376625225677,
+      "prob_a_beats_b": 0.828125,
+      "expected_loss_a": 0.027698863636363646,
+      "expected_loss_b": 0.30042613636363624,
       "leader": "A"
     },
     {
@@ -303,9 +303,9 @@
         0.1092634438190981,
         0.6097425595724211
       ],
-      "prob_a_beats_b": 0.956615,
-      "expected_loss_a": 0.003631435470436037,
-      "expected_loss_b": 0.33690696167421064,
+      "prob_a_beats_b": 0.88671875,
+      "expected_loss_a": 0.015950520833333343,
+      "expected_loss_b": 0.3492838541666665,
       "leader": "A"
     },
     {
@@ -322,10 +322,147 @@
         0.09924609114958328,
         0.5718584618781891
       ],
-      "prob_a_beats_b": 0.98003,
-      "expected_loss_a": 0.0014290709101565686,
-      "expected_loss_b": 0.38625512541586643,
+      "prob_a_beats_b": 0.927001953125,
+      "expected_loss_a": 0.009108323317307696,
+      "expected_loss_b": 0.3937237079326923,
       "leader": "A"
     }
-  ]
+  ],
+  "analysis_version": "paired-beta-exact-v2",
+  "reanalysis_note": "Offline replay of archived votes; missing run settings use documented CLI defaults. Original collection is unchanged.",
+  "original_collection_stopped_early": true,
+  "anytime": {
+    "should_stop": false,
+    "leader": "A",
+    "e_value": 1.0343434343434343,
+    "threshold": 20.0,
+    "alpha": 0.05,
+    "rejected_at": null,
+    "cs_low": 0.30520516907216133,
+    "cs_high": 0.8989719030153032,
+    "n": 11,
+    "trajectory": [
+      {
+        "n": 1,
+        "wins_a": 1,
+        "wins_b": 0,
+        "log_e": 0.0,
+        "e_value": 1.0,
+        "cs_low": 0.02500000000000001,
+        "cs_high": 1.0,
+        "leader": "A",
+        "rejected": false
+      },
+      {
+        "n": 2,
+        "wins_a": 2,
+        "wins_b": 0,
+        "log_e": 0.2876820724517808,
+        "e_value": 1.3333333333333333,
+        "cs_low": 0.1290994448735806,
+        "cs_high": 1.0,
+        "leader": "A",
+        "rejected": false
+      },
+      {
+        "n": 3,
+        "wins_a": 2,
+        "wins_b": 1,
+        "log_e": -0.4054651081081646,
+        "e_value": 0.6666666666666665,
+        "cs_low": 0.1290994448735806,
+        "cs_high": 0.9957980955196399,
+        "leader": "A",
+        "rejected": false
+      },
+      {
+        "n": 4,
+        "wins_a": 2,
+        "wins_b": 2,
+        "log_e": -0.6286086594223743,
+        "e_value": 0.5333333333333332,
+        "cs_low": 0.1290994448735806,
+        "cs_high": 0.9573567217759171,
+        "leader": "A",
+        "rejected": false
+      },
+      {
+        "n": 5,
+        "wins_a": 2,
+        "wins_b": 3,
+        "log_e": -0.6286086594223739,
+        "e_value": 0.5333333333333334,
+        "cs_low": 0.1290994448735806,
+        "cs_high": 0.8989719030153032,
+        "leader": "B",
+        "rejected": false
+      },
+      {
+        "n": 6,
+        "wins_a": 3,
+        "wins_b": 3,
+        "log_e": -0.7827593392496324,
+        "e_value": 0.4571428571428572,
+        "cs_low": 0.1290994448735806,
+        "cs_high": 0.8989719030153032,
+        "leader": "A",
+        "rejected": false
+      },
+      {
+        "n": 7,
+        "wins_a": 4,
+        "wins_b": 3,
+        "log_e": -0.7827593392496324,
+        "e_value": 0.4571428571428572,
+        "cs_low": 0.1290994448735806,
+        "cs_high": 0.8989719030153032,
+        "leader": "A",
+        "rejected": false
+      },
+      {
+        "n": 8,
+        "wins_a": 5,
+        "wins_b": 3,
+        "log_e": -0.6773988235918065,
+        "e_value": 0.5079365079365078,
+        "cs_low": 0.17798341980742993,
+        "cs_high": 0.8989719030153032,
+        "leader": "A",
+        "rejected": false
+      },
+      {
+        "n": 9,
+        "wins_a": 6,
+        "wins_b": 3,
+        "log_e": -0.4950772667978516,
+        "e_value": 0.6095238095238095,
+        "cs_low": 0.22436377851790035,
+        "cs_high": 0.8989719030153032,
+        "leader": "A",
+        "rejected": false
+      },
+      {
+        "n": 10,
+        "wins_a": 7,
+        "wins_b": 3,
+        "log_e": -0.2539152099809634,
+        "e_value": 0.7757575757575758,
+        "cs_low": 0.2667405261641935,
+        "cs_high": 0.8989719030153032,
+        "leader": "A",
+        "rejected": false
+      },
+      {
+        "n": 11,
+        "wins_a": 8,
+        "wins_b": 3,
+        "log_e": 0.033766862470817394,
+        "e_value": 1.0343434343434343,
+        "cs_low": 0.30520516907216133,
+        "cs_high": 0.8989719030153032,
+        "leader": "A",
+        "rejected": false
+      }
+    ]
+  }
 }

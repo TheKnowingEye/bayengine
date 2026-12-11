@@ -120,20 +120,20 @@ class TestStoppingPointsSweep:
             )
 
     def test_real_trajectory_known_crossings(self):
-        # Leader expected-loss series from the run:
-        # n1=.0333 n2=.0072 n3=.0426 n4=.1081 n5=.0447 n6=.0956
-        # n7=.0452 n8=.0203 n9=.0087 n10=.0036 n11=.0014
+        # Correct paired posterior regrets, independently checked by quadrature.
         trajectory = self.load_real_trajectory()
+        assert trajectory[0].expected_loss_a == pytest.approx(1/12)
+        assert trajectory[1].expected_loss_a == pytest.approx(1/32)
         sweep = dict(stopping_points(trajectory))
-        assert sweep[0.05] == 1      # 0.0333 < 0.05 at the very first trial
-        assert sweep[0.01] == 2      # 0.0072
-        assert sweep[0.005] == 10    # not until 0.0036 — the mid-run reversal delays it
-        assert sweep[0.001] is None  # never reached within 11 trials
+        assert sweep[0.05] == 2
+        assert sweep[0.01] == 11
+        assert sweep[0.005] is None
+        assert sweep[0.001] is None
 
     def test_min_trials_respected(self):
         trajectory = self.load_real_trajectory()
         sweep = dict(stopping_points(trajectory, thresholds=[0.05], min_trials=3))
-        assert sweep[0.05] == 3  # n=1 and n=2 skipped, first eligible crossing at 3
+        assert sweep[0.05] == 8
 
     def test_custom_thresholds_and_synthetic_trajectory(self):
         engine = BetaBinomialEngine(mc_samples=50_000, seed=5)
@@ -188,3 +188,47 @@ class TestStoppingRule:
             engine.update(outcome)
         decision = engine.check_stop(StopMode.PROBABILITY, prob_threshold=0.95)
         assert not decision.should_stop
+
+class TestPairedPosteriorRegression:
+    def test_three_wins_do_not_cross_95_percent(self):
+        e = make_engine()
+        for _ in range(3):
+            p = e.update(True)
+        assert p.prob_a_beats_b == pytest.approx(.9375, abs=1e-12)
+        assert p.expected_loss_a == pytest.approx(.0125, abs=1e-12)
+        assert not e.check_stop(StopMode.PROBABILITY).should_stop
+        assert not e.check_stop(loss_threshold=.01).should_stop
+        assert e.check_stop().metric == p.expected_loss_a
+
+    def test_eight_three_and_seed_invariance(self):
+        for seed in (0, 99):
+            e = make_engine(seed=seed)
+            for outcome in [True]*8 + [False]*3:
+                p = e.update(outcome)
+            assert p.prob_a_beats_b == pytest.approx(.927001953125)
+            assert p.expected_loss_a == pytest.approx(.009108323317307692)
+            assert e.prob_a_beats_b() == e.prob_a_beats_b()
+
+    def test_asymmetric_prior_is_complementary(self):
+        e = make_engine(prior_alpha=2, prior_beta=5)
+        assert e._posterior_params() == ((2, 5), (5, 2))
+        assert e.leader == "B"
+        a, b = e._sample_posteriors()
+        assert np.allclose(a+b, 1)
+        assert e.expected_loss("A") - e.expected_loss("B") == pytest.approx(1-2*2/7)
+
+    def test_loss_matches_independent_numerical_quadrature(self):
+        from scipy.integrate import quad
+        from scipy.stats import beta
+        for wins, losses in [(0,0), (2,7), (8,3), (20,1)]:
+            e = make_engine()
+            e.wins_a, e.wins_b = wins, losses
+            for variant in ("A", "B"):
+                sign = 1 if variant == "A" else -1
+                exact = quad(lambda p: max(sign*(1-2*p),0)*beta.pdf(p,wins+1,losses+1),0,1,points=[.5])[0]
+                assert e.expected_loss(variant) == pytest.approx(exact, abs=1e-10)
+
+    @pytest.mark.parametrize("a,b", [(0,1), (1,-1), (float("nan"),1)])
+    def test_invalid_priors(self, a, b):
+        with pytest.raises(ValueError):
+            make_engine(prior_alpha=a, prior_beta=b)

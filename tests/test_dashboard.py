@@ -56,7 +56,7 @@ class TestRunIntegration:
 
         # The report view rendered from the fresh run's data:
         infos = [i.value for i in at.info]
-        assert any("wins with" in v for v in infos), "verdict banner missing"
+        assert any("leads with" in v for v in infos), "verdict banner missing"
         # Two report views now exist (saved-run tab + fresh run) — the fresh
         # one carries the fake run's config names.
         captions = " ".join(c.value for c in at.caption)

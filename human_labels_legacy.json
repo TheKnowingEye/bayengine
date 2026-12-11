@@ -1,0 +1,21 @@
+{
+  "_comment": "Manually-labeled winners (repo author's own labels) for the human-agreement validation subset (PRD section 4). Keyed by prompt-pair name, then by exact query text. 'A'/'B' refer to the pair's configs in configs.json.",
+  "reasoning-vs-direct": {
+    "How do I revert my last git commit without losing the changes?": "B",
+    "Explain the difference between a process and a thread.": "B",
+    "What are the tradeoffs between SQL and NoSQL databases for a new web app?": "A",
+    "My laptop battery drains fast even when idle. What should I check?": "B",
+    "What's the difference between compound and simple interest, with an example?": "B",
+    "How can I make my Python script that processes a 2GB CSV file faster?": "A",
+    "Summarize the causes of the 2008 financial crisis.": "B",
+    "Explain how vaccines create immunity in plain terms.": "B"
+  },
+  "helpful-vs-terse": {
+    "How do I revert my last git commit without losing the changes?": "A",
+    "Explain the difference between a process and a thread.": "A",
+    "What's a good strategy for negotiating a salary offer?": "A",
+    "Why does my sourdough bread come out dense instead of airy?": "A",
+    "What are the tradeoffs between SQL and NoSQL databases for a new web app?": "A",
+    "Explain how vaccines create immunity in plain terms.": "A"
+  }
+}

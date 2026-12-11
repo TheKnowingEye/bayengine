@@ -80,29 +80,15 @@ def write_final_report(
     plot_path: str = "trajectory.png",
 ) -> str:
     """Write the markdown report (and its trajectory plot) to disk."""
-    plot_file = plot_trajectory(report, plot_path)
+    plot_file = plot_trajectory(report, plot_path) if report.trajectory else None
     lb = report.length_bias
 
     lines = [
         "# bayengine evaluation report",
         "",
     ]
-    # Judge reliability is a gate on everything below it: if the judge failed
-    # its own human-agreement check, the win probability inherits that doubt —
-    # so the warning goes at the top, above the result, not buried in a table.
-    if agreement is not None and agreement.band == "below expected agreement":
-        lines += [
-            "## ⚠️ WARNING — judge failed its reliability check",
-            "",
-            f"> **The LLM judge (`{report.judge_model}`) agrees with human labels "
-            f"less than a second human would be expected to** "
-            f"(Cohen's Kappa = {agreement.kappa:.3f}, z = {agreement.z_score:+.2f} "
-            f"against the {agreement.baseline_kappa:.2f} human-human baseline, "
-            f"n = {agreement.n}). **Treat the win probability below with caution** — "
-            "it measures this judge's preferences, which this check indicates may "
-            "not track human judgment for this task.",
-            "",
-        ]
+    lines += ["> Probabilities describe preferences among retained, order-consistent judgments. "
+              "They do not establish human preference or model quality on other tasks.", ""]
     lines += [
         f"**{report.config_a_name}** (A) vs **{report.config_b_name}** (B) "
         f"on `{report.target_model}`, judged by `{report.judge_model}`.",
@@ -116,7 +102,7 @@ def write_final_report(
         f"| Query count at stop | "
         f"{report.stop_at_n if report.stopped_early else (f'{report.stop_at_n} (rule first fired; early stop disabled, ran {report.n_queries_judged} queries)' if report.stop_at_n is not None else f'never triggered (ran {report.n_queries_judged} queries)')} |",
         f"| Final P(A beats B) | {report.final_prob_a_beats_b:.4f} |",
-        f"| Expected loss at stop (picking leader) | {report.final_expected_loss_leader:.4f} |",
+        f"| Final expected loss (picking leader) | {report.final_expected_loss_leader:.4f} |",
         f"| Stopping rule | {report.stop_decision.mode.value} "
         f"(threshold {report.stop_decision.threshold}) |",
         f"| Alternative rule ({report.alt_stop_decision.mode.value}) | "
@@ -127,7 +113,7 @@ def write_final_report(
         "",
         f"| Check | Value |",
         f"|---|---|",
-        f"| Position-bias disagreement rate | {report.disagreement_rate:.1%} "
+        f"| Position-swap disagreement rate | {report.disagreement_rate:.1%} "
         f"({report.n_disagreements}/{report.n_queries_judged} judgments flagged and excluded) |",
         f"| Mean response length A / B | "
         f"{lb.mean_len_a:.0f} / {lb.mean_len_b:.0f} chars |" if lb.mean_len_a is not None
@@ -169,7 +155,7 @@ def write_final_report(
             "",
             f"> {report.winner_agreement()}",
             "",
-            "> The Bayesian rule optimizes for fewer queries; the e-process's "
+            "> Bayesian stopping uses a user-selected posterior risk threshold; the e-process's "
             "guarantee is time-uniform — its type-I error stays controlled no "
             "matter how often you peek or when you stop.",
         ]
@@ -182,11 +168,10 @@ def write_final_report(
             f"| Metric | Value |",
             f"|---|---|",
             f"| Validation items | {agreement.n} |",
-            f"| Judge-human Cohen's Kappa | {agreement.kappa:.3f} |",
-            f"| Assumed human-human baseline | {agreement.baseline_kappa:.2f} |",
-            f"| Standard error (approx.) | {agreement.standard_error:.3f} |",
-            f"| z-score | {agreement.z_score:+.2f} |",
-            f"| Verdict | **{agreement.band}** |",
+            f"| Judge-human Cohen's Kappa | {agreement.kappa_text} |",
+            f"| Raw agreement | {agreement.accuracy:.1%} |",
+            f"| Raw agreement 95% Wilson interval | {agreement.accuracy_ci95[0]:.1%}–{agreement.accuracy_ci95[1]:.1%} |",
+            f"| Interpretation | {agreement.band} |",
             "",
             f"> {agreement.note}",
         ]
@@ -195,7 +180,7 @@ def write_final_report(
         "",
         "## Posterior trajectory",
         "",
-        f"![posterior trajectory]({Path(plot_file).name})",
+        f"![posterior trajectory]({Path(plot_file).name})" if plot_file else "No retained judgments: no posterior trajectory.",
         "",
         "Mean win rate of A with 95% credible interval after each consistent "
         "judgment; the interval narrowing toward the stop line is the number "
@@ -208,60 +193,50 @@ def write_final_report(
 
 
 def _report_from_json(json_path: str, configs_path: str = "configs.json"):
-    """Rebuild an EvalReport from a run_eval.py raw JSON dump.
+    """Recompute metrics from archived verdicts, never trust stale posterior fields.
 
-    The dump predates some report fields (config names, thresholds), so this
-    fills sensible defaults where the JSON is silent: names come from
-    configs.json when the pair can be identified, thresholds fall back to
-    the run_eval defaults.
+    Historical files without thresholds use documented CLI defaults. This
+    replays collected evidence only; it cannot recover queries never collected.
     """
     import json
-
-    from bayengine.bayes import StopDecision, StopMode
+    from bayengine.anytime import AnytimeEngine
+    from bayengine.bayes import BetaBinomialEngine, StopMode
     from bayengine.judge import PairJudgment
-    from bayengine.bayes import TrajectoryPoint
     from bayengine.runner import LengthBiasSummary
 
     data = json.loads(Path(json_path).read_text(encoding="utf-8"))
     judgments = [PairJudgment(**j) for j in data["judgments"]]
-    trajectory = [
-        TrajectoryPoint(**{**p, "ci95_a": tuple(p["ci95_a"]), "ci95_b": tuple(p["ci95_b"])})
-        for p in data["trajectory"]
-    ]
-
-    leader = data["leader"]
-    loss = data["final_expected_loss_leader"]
-    prob_a = data["final_prob_a_beats_b"]
-    stop_at_n = data.get("stop_at_n")
-    primary = StopDecision(
-        should_stop=stop_at_n is not None,
-        mode=StopMode.EXPECTED_LOSS, leader=leader, metric=loss,
-        threshold=0.05,  # run_eval default; not recorded in older dumps
-        n=len(trajectory),
-    )
-    prob_leader = prob_a if leader == "A" else 1.0 - prob_a
-    alternate = StopDecision(
-        should_stop=prob_leader > 0.95,
-        mode=StopMode.PROBABILITY, leader=leader, metric=prob_leader,
-        threshold=0.95, n=len(trajectory),
-    )
+    engine = BetaBinomialEngine()
+    anytime = AnytimeEngine(alpha=data.get("anytime", {}).get("alpha", .05) if data.get("anytime") else .05)
+    mode = StopMode(data.get("stop_mode", "expected_loss"))
+    loss_threshold = data.get("loss_threshold", .05)
+    prob_threshold = data.get("prob_threshold", .95)
+    min_trials = data.get("min_trials", 3)
+    stop_at_n = None
+    for j in judgments:
+        if j.winner is None:
+            continue
+        engine.update(j.winner == "A")
+        anytime.update(j.winner == "A")
+        if engine.n >= min_trials and engine.check_stop(mode, loss_threshold, prob_threshold).should_stop:
+            if stop_at_n is None:
+                stop_at_n = engine.n
+    primary = engine.check_stop(mode, loss_threshold, prob_threshold)
+    alternate = engine.check_stop(StopMode.PROBABILITY if mode is StopMode.EXPECTED_LOSS
+                                  else StopMode.EXPECTED_LOSS, loss_threshold, prob_threshold)
     return EvalReport(
-        config_a_name="A", config_b_name="B",  # refined by caller if pair known
-        target_model=data["target_model"],
-        judge_model=data["judge_model"],
-        n_queries_judged=len(judgments),
-        n_consistent=sum(1 for j in judgments if j.consistent),
-        n_disagreements=sum(1 for j in judgments if not j.consistent),
-        stopped_early=data.get("stopped_early", False),
-        stop_at_n=stop_at_n,
-        stop_decision=primary,
-        alt_stop_decision=alternate,
-        final_prob_a_beats_b=prob_a,
-        final_expected_loss_leader=loss,
-        leader=leader,
-        length_bias=LengthBiasSummary.from_judgments(judgments),
-        judgments=judgments,
-        trajectory=trajectory,
+        config_a_name=data.get("config_a_name", "A"), config_b_name=data.get("config_b_name", "B"),
+        target_model=data["target_model"], judge_model=data["judge_model"],
+        n_queries_judged=len(judgments), n_consistent=engine.n,
+        n_disagreements=len(judgments)-engine.n,
+        # Re-analysis did not stop collection. Show hypothetical first crossing.
+        stopped_early=False, stop_at_n=stop_at_n,
+        stop_decision=primary, alt_stop_decision=alternate,
+        final_prob_a_beats_b=engine.prob_a_beats_b(),
+        final_expected_loss_leader=engine.expected_loss(engine.leader), leader=engine.leader,
+        length_bias=LengthBiasSummary.from_judgments(judgments), judgments=judgments,
+        trajectory=engine.trajectory, anytime=anytime.check_stop() if engine.n else None,
+        anytime_trajectory=anytime.trajectory,
     )
 
 
@@ -270,39 +245,13 @@ def infer_agreement(
     human_labels_path: str = "human_labels.json",
     configs_path: str = "configs.json",
 ) -> AgreementResult | None:
-    """Recompute human-agreement validation for a rebuilt report.
-
-    The raw dump doesn't record which prompt pair was run, so the pair is
-    identified by which label set overlaps the judged queries; the pair's
-    config names are then filled in on the report from configs.json.
-    """
+    """Validate only against labels bound to exact generated responses."""
     import json
-
-    labels_file = Path(human_labels_path)
-    if not labels_file.exists():
+    from bayengine.validation import agreement_for_judgments
+    path = Path(human_labels_path)
+    if not path.exists():
         return None
-    all_labels = json.loads(labels_file.read_text(encoding="utf-8"))
-    judged_queries = {j.query for j in report.judgments}
-    best_pair, best_labels = None, {}
-    for pair_name, labels in all_labels.items():
-        if not isinstance(labels, dict):
-            continue  # skip _comment and other metadata keys
-        if len(judged_queries & set(labels)) > len(judged_queries & set(best_labels)):
-            best_pair, best_labels = pair_name, labels
-    judge_labels = [j.winner for j in report.judgments
-                    if j.winner is not None and j.query in best_labels]
-    human_labels = [best_labels[j.query] for j in report.judgments
-                    if j.winner is not None and j.query in best_labels]
-    agreement = validate_agreement(judge_labels, human_labels) if judge_labels else None
-
-    if best_pair:
-        configs_file = Path(configs_path)
-        if configs_file.exists():
-            pair = json.loads(configs_file.read_text(encoding="utf-8")).get(best_pair)
-            if pair:
-                report.config_a_name = pair["a"]["name"]
-                report.config_b_name = pair["b"]["name"]
-    return agreement
+    return agreement_for_judgments(report.judgments, json.loads(path.read_text(encoding="utf-8")))
 
 
 def main() -> None:
